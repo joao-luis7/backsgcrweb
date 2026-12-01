@@ -1,15 +1,23 @@
-/*
- * Click nbfs://nbhost/SystemFileSystem/Templates/Licenses/license-default.txt to change this license
- * Click nbfs://nbhost/SystemFileSystem/Templates/Classes/Class.java to edit this template
- */
 package br.com.ifba.prg03projetosgcr.infrastructure.exception;
 
+import java.io.Serial;
+
 /**
+ * Exceção de domínio lançada quando uma regra ou política de negócio do SGCR é violada.
+ * Mapeada globalmente para HTTP 400 Bad Request pelo GlobalExceptionHandler.
  *
- * @author joaol
+ * @author João Luis
  */
-public class RegraNegocioException extends RuntimeException{
-    public RegraNegocioException(String mensagem){
+public class RegraNegocioException extends RuntimeException {
+
+    @Serial
+    private static final long serialVersionUID = 1L;
+
+    public RegraNegocioException(String mensagem) {
         super(mensagem);
+    }
+
+    public RegraNegocioException(String mensagem, Throwable causa) {
+        super(mensagem, causa);
     }
 }

@@ -2,6 +2,7 @@ package br.com.ifba.prg03projetosgcr.produto.controller;
 
 import br.com.ifba.prg03projetosgcr.categoria.entity.Categoria;
 import br.com.ifba.prg03projetosgcr.categoria.service.CategoriaService;
+import br.com.ifba.prg03projetosgcr.infrastructure.mapper.ObjectMapperUtil;
 import br.com.ifba.prg03projetosgcr.produto.dto.ProdutoRequestDTO;
 import br.com.ifba.prg03projetosgcr.produto.dto.ProdutoResponseDTO;
 import br.com.ifba.prg03projetosgcr.produto.entity.Produto;
@@ -37,6 +38,7 @@ public class ProdutoController {
 
     private final ProdutoService produtoService;
     private final CategoriaService categoriaService;
+    private final ObjectMapperUtil objectMapperUtil;
 
     /**
      * @author João Luis
@@ -53,8 +55,9 @@ public class ProdutoController {
     public ResponseEntity<ProdutoResponseDTO> save(@Valid @RequestBody ProdutoRequestDTO dto) {
         log.info("Requisição recebida para salvar produto: {}", dto.nome());
 
-        Produto produto = new Produto();
-        aplicarDados(produto, dto, true);
+        Produto produto = objectMapperUtil.map(dto, Produto.class);
+        produto.setAtivo(dto.ativo() != null ? dto.ativo() : true);
+        vincularCategoria(produto, dto.categoriaId());
 
         Produto salvo = produtoService.save(produto);
         return ResponseEntity.status(HttpStatus.CREATED).body(ProdutoResponseDTO.fromEntity(salvo));
@@ -78,7 +81,10 @@ public class ProdutoController {
         log.info("Requisição recebida para atualizar produto ID: {}", id);
 
         Produto existente = produtoService.findById(id);
-        aplicarDados(existente, dto, false);
+        boolean ativoAtual = existente.isAtivo();
+        objectMapperUtil.map(dto, existente);
+        existente.setAtivo(dto.ativo() != null ? dto.ativo() : ativoAtual);
+        vincularCategoria(existente, dto.categoriaId());
 
         Produto atualizado = produtoService.update(existente);
         return ResponseEntity.status(HttpStatus.OK).body(ProdutoResponseDTO.fromEntity(atualizado));
@@ -109,7 +115,8 @@ public class ProdutoController {
     @GetMapping(path = "/findall", produces = MediaType.APPLICATION_JSON_VALUE)
     public ResponseEntity<List<ProdutoResponseDTO>> findAll() {
         log.debug("Requisição recebida para buscar todos os produtos");
-        return ResponseEntity.status(HttpStatus.OK).body(toResponseList(produtoService.findAll()));
+        return ResponseEntity.status(HttpStatus.OK)
+                .body(ProdutoResponseDTO.fromEntities(produtoService.findAll()));
     }
 
     /**
@@ -138,7 +145,8 @@ public class ProdutoController {
     public ResponseEntity<List<ProdutoResponseDTO>> findByNome(
             @RequestParam(name = "nome", required = false) String nome) {
         log.debug("Requisição recebida para buscar produtos pelo nome: {}", nome);
-        return ResponseEntity.status(HttpStatus.OK).body(toResponseList(produtoService.findByNome(nome)));
+        return ResponseEntity.status(HttpStatus.OK)
+                .body(ProdutoResponseDTO.fromEntities(produtoService.findByNome(nome)));
     }
 
     /**
@@ -151,7 +159,8 @@ public class ProdutoController {
     @GetMapping(path = "/ativos", produces = MediaType.APPLICATION_JSON_VALUE)
     public ResponseEntity<List<ProdutoResponseDTO>> findAllAtivos() {
         log.debug("Requisição recebida para buscar todos os produtos ativos");
-        return ResponseEntity.status(HttpStatus.OK).body(toResponseList(produtoService.findAllAtivos()));
+        return ResponseEntity.status(HttpStatus.OK)
+                .body(ProdutoResponseDTO.fromEntities(produtoService.findAllAtivos()));
     }
 
     /**
@@ -165,31 +174,15 @@ public class ProdutoController {
     public ResponseEntity<List<ProdutoResponseDTO>> findAllAtivosComCategoria() {
         log.debug("A receber requisição para buscar produtos ativos com categoria");
         return ResponseEntity.status(HttpStatus.OK)
-                .body(toResponseList(produtoService.findAllAtivosComCategoria()));
+                .body(ProdutoResponseDTO.fromEntities(produtoService.findAllAtivosComCategoria()));
     }
 
-    private void aplicarDados(Produto produto, ProdutoRequestDTO dto, boolean criacao) {
-        produto.setNome(dto.nome());
-        produto.setDescricao(dto.descricao());
-        produto.setPrecoUnidade(dto.precoUnidade());
-        produto.setPrecoCusto(dto.precoCusto());
-        produto.setQuantidadeEstoque(dto.quantidadeEstoque());
-
-        if (criacao) {
-            produto.setAtivo(dto.ativo() != null ? dto.ativo() : true);
-        } else if (dto.ativo() != null) {
-            produto.setAtivo(dto.ativo());
-        }
-
-        if (dto.categoriaId() != null) {
-            Categoria categoria = categoriaService.findById(dto.categoriaId());
+    private void vincularCategoria(Produto produto, Long categoriaId) {
+        if (categoriaId != null) {
+            Categoria categoria = categoriaService.findById(categoriaId);
             produto.setCategoria(categoria);
         } else {
             produto.setCategoria(null);
         }
-    }
-
-    private List<ProdutoResponseDTO> toResponseList(List<Produto> produtos) {
-        return produtos.stream().map(ProdutoResponseDTO::fromEntity).toList();
     }
 }

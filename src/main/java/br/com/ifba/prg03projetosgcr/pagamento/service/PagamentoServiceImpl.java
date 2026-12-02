@@ -9,6 +9,7 @@ import br.com.ifba.prg03projetosgcr.pagamento.repository.PagamentoRepository;
 import br.com.ifba.prg03projetosgcr.cliente.entity.Cliente;
 import br.com.ifba.prg03projetosgcr.cliente.service.ClienteService;
 import br.com.ifba.prg03projetosgcr.infrastructure.exception.RecursoNaoEncontradoException;
+import br.com.ifba.prg03projetosgcr.infrastructure.exception.RegraNegocioException;
 import br.com.ifba.prg03projetosgcr.pagamento.entity.FormaPagamento;
 import jakarta.persistence.EntityManager;
 import java.util.List;
@@ -41,11 +42,11 @@ public class PagamentoServiceImpl implements PagamentoService{
 
         // Validações de segurança para não quebrar o caixa
         if (pagamento.getValorTotal() <= 0) {
-            throw new IllegalArgumentException("Operação recusada: O valor do pagamento deve ser maior que zero.");
+            throw new RegraNegocioException("Operação recusada: O valor do pagamento deve ser maior que zero.");
         }
         
         if (pagamento.getCliente() == null || pagamento.getCliente().getId() == null) {
-            throw new IllegalArgumentException("Operação recusada: O pagamento deve estar vinculado a um cliente válido.");
+            throw new RegraNegocioException("Operação recusada: O pagamento deve estar vinculado a um cliente válido.");
         }
         
         //Injeta o momento exato em que o pagamento está sendo feito
@@ -59,13 +60,13 @@ public class PagamentoServiceImpl implements PagamentoService{
         //O cliente já está quite?
         if(saldoAtual <= 0){
             log.warn("Tentativa de pagamento para cleinte sem divida. ID Cleitne: {}", clienteNoBanco.getId());
-            throw new IllegalArgumentException("Operação recusada: o cliente não possui dívida");
+            throw new RegraNegocioException("Operação recusada: o cliente não possui dívida");
         }
         
         //Está pagando mais do que deve e não é fiado?
         if (pagamento.getValorTotal() > saldoAtual && pagamento.getFormaPagamento() != FormaPagamento.FIADO) {
             log.warn("Tentativa de pagamento maior que o saldo devedor. Valor: {}, Saldo: {}", pagamento.getValorTotal(), saldoAtual);
-            throw new IllegalArgumentException(String.format("Operação recusada: O valor do pagamento (R$ %.2f) não pode ser maior que o saldo devedor (R$ %.2f).", pagamento.getValorTotal(), saldoAtual));
+            throw new RegraNegocioException(String.format("Operação recusada: O valor do pagamento (R$ %.2f) não pode ser maior que o saldo devedor (R$ %.2f).", pagamento.getValorTotal(), saldoAtual));
         }
         
         double novoSaldo = saldoAtual;
@@ -136,7 +137,7 @@ public class PagamentoServiceImpl implements PagamentoService{
     @Transactional
     public Pagamento update(Pagamento pagamentoAtualizado) {
         if (pagamentoAtualizado.getId() == null) {
-            throw new IllegalArgumentException("O ID do pagamento é obrigatório para atualização.");
+            throw new RegraNegocioException("O ID do pagamento é obrigatório para atualização.");
         }
         log.info("Atualizando pagamento ID: {}", pagamentoAtualizado.getId());
 
@@ -171,7 +172,7 @@ public class PagamentoServiceImpl implements PagamentoService{
             //valida pra nao abater mais do que o cliente deve 
             if(pagamentoAtualizado.getValorTotal() > clienteNovo.getSaldoDevedor()){
                 log.warn("Atualização recusada. O valor excede o saldo devedor do cliente.");
-                throw new IllegalArgumentException("O valor editado excede o saldo devedor");
+                throw new RegraNegocioException("O valor editado excede o saldo devedor");
             }
             
             clienteNovo.setSaldoDevedor(clienteNovo.getSaldoDevedor() - pagamentoAtualizado.getValorTotal());

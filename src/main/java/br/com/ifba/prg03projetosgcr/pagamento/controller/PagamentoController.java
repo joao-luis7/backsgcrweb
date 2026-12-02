@@ -2,13 +2,15 @@ package br.com.ifba.prg03projetosgcr.pagamento.controller;
 
 import br.com.ifba.prg03projetosgcr.cliente.entity.Cliente;
 import br.com.ifba.prg03projetosgcr.cliente.service.ClienteService;
+import br.com.ifba.prg03projetosgcr.infrastructure.mapper.ObjectMapperUtil;
+import br.com.ifba.prg03projetosgcr.pagamento.dto.PagamentoFaturamentoResponseDTO;
 import br.com.ifba.prg03projetosgcr.pagamento.dto.PagamentoRequestDTO;
 import br.com.ifba.prg03projetosgcr.pagamento.dto.PagamentoResponseDTO;
+import br.com.ifba.prg03projetosgcr.pagamento.dto.PagamentoUpdateRequestDTO;
 import br.com.ifba.prg03projetosgcr.pagamento.entity.Pagamento;
 import br.com.ifba.prg03projetosgcr.pagamento.service.PagamentoService;
 import jakarta.validation.Valid;
 import java.util.List;
-import java.util.Map;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpStatus;
@@ -37,6 +39,7 @@ public class PagamentoController {
 
     private final PagamentoService pagamentoService;
     private final ClienteService clienteService;
+    private final ObjectMapperUtil objectMapperUtil;
 
     /**
      * @author João Luis
@@ -53,11 +56,8 @@ public class PagamentoController {
         log.info("Requisição para registrar pagamento recebida no controller. Valor: R$ {}", dto.valorTotal());
 
         Cliente cliente = clienteService.findById(dto.clienteId());
-
-        Pagamento pagamento = new Pagamento();
+        Pagamento pagamento = objectMapperUtil.map(dto, Pagamento.class);
         pagamento.setCliente(cliente);
-        pagamento.setValorTotal(dto.valorTotal());
-        pagamento.setFormaPagamento(dto.formaPagamento());
 
         Pagamento salvo = pagamentoService.registrarPagamento(pagamento);
         return ResponseEntity.status(HttpStatus.CREATED).body(PagamentoResponseDTO.fromEntity(salvo));
@@ -73,7 +73,8 @@ public class PagamentoController {
     @GetMapping(path = "/findall", produces = MediaType.APPLICATION_JSON_VALUE)
     public ResponseEntity<List<PagamentoResponseDTO>> findAll() {
         log.debug("Requisição para listar todos os pagamentos recebida no controller");
-        return ResponseEntity.status(HttpStatus.OK).body(toResponseList(pagamentoService.findAll()));
+        return ResponseEntity.status(HttpStatus.OK)
+                .body(PagamentoResponseDTO.fromEntities(pagamentoService.findAll()));
     }
 
     /**
@@ -103,7 +104,7 @@ public class PagamentoController {
     public ResponseEntity<List<PagamentoResponseDTO>> findByClienteId(@PathVariable("idCliente") Long idCliente) {
         log.debug("Requisição para buscar pagamentos do cliente ID: {} recebida no controller", idCliente);
         return ResponseEntity.status(HttpStatus.OK)
-                .body(toResponseList(pagamentoService.findByClienteId(idCliente)));
+                .body(PagamentoResponseDTO.fromEntities(pagamentoService.findByClienteId(idCliente)));
     }
 
     /**
@@ -113,19 +114,18 @@ public class PagamentoController {
      * Atualiza valor e forma de pagamento de um recibo existente, preservando dataHora e cliente originais
      * e recalculando o saldo devedor do cliente na mesma transação.
      * @param id identificador do pagamento vindo da URL
-     * @param dto novos dados do pagamento
+     * @param dto novos dados do pagamento (valorTotal e formaPagamento)
      * @return 200 OK com o recibo atualizado, ou 404 Not Found se o id não existir.
      */
     @PutMapping(path = "/update/{id}",
             consumes = MediaType.APPLICATION_JSON_VALUE,
             produces = MediaType.APPLICATION_JSON_VALUE)
     public ResponseEntity<PagamentoResponseDTO> update(@PathVariable("id") Long id,
-                                                       @Valid @RequestBody PagamentoRequestDTO dto) {
+                                                       @Valid @RequestBody PagamentoUpdateRequestDTO dto) {
         log.info("Requisição para atualizar pagamento ID: {} recebida no controller", id);
 
         Pagamento pagamento = pagamentoService.findById(id);
-        pagamento.setValorTotal(dto.valorTotal());
-        pagamento.setFormaPagamento(dto.formaPagamento());
+        objectMapperUtil.map(dto, pagamento);
 
         Pagamento atualizado = pagamentoService.update(pagamento);
         return ResponseEntity.status(HttpStatus.OK).body(PagamentoResponseDTO.fromEntity(atualizado));
@@ -151,16 +151,12 @@ public class PagamentoController {
      * @apiNote Endpoint criado desde a versão 1.0.0
      *
      * Calcula o faturamento total de pagamentos registrados nos últimos 30 dias.
-     * @return 200 OK com o valor consolidado em {"faturamentoUltimos30Dias": ...}.
+     * @return 200 OK com o valor consolidado em PagamentoFaturamentoResponseDTO.
      */
     @GetMapping(path = "/faturamento-30-dias", produces = MediaType.APPLICATION_JSON_VALUE)
-    public ResponseEntity<Map<String, Double>> getFaturamentoUltimos30Dias() {
+    public ResponseEntity<PagamentoFaturamentoResponseDTO> getFaturamentoUltimos30Dias() {
         log.debug("Requisição recebida para calcular o faturamento dos últimos 30 dias");
         return ResponseEntity.status(HttpStatus.OK)
-                .body(Map.of("faturamentoUltimos30Dias", pagamentoService.calcularFaturamentoUltimos30Dias()));
-    }
-
-    private List<PagamentoResponseDTO> toResponseList(List<Pagamento> pagamentos) {
-        return pagamentos.stream().map(PagamentoResponseDTO::fromEntity).toList();
+                .body(new PagamentoFaturamentoResponseDTO(pagamentoService.calcularFaturamentoUltimos30Dias()));
     }
 }

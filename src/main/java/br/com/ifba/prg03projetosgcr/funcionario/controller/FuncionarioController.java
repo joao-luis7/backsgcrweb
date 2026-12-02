@@ -6,6 +6,7 @@ import br.com.ifba.prg03projetosgcr.funcionario.dto.FuncionarioUpdateRequestDTO;
 import br.com.ifba.prg03projetosgcr.funcionario.dto.LoginRequestDTO;
 import br.com.ifba.prg03projetosgcr.funcionario.entity.Funcionario;
 import br.com.ifba.prg03projetosgcr.funcionario.service.FuncionarioService;
+import br.com.ifba.prg03projetosgcr.infrastructure.mapper.ObjectMapperUtil;
 import jakarta.validation.Valid;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
@@ -36,6 +37,7 @@ import org.springframework.web.bind.annotation.RestController;
 public class FuncionarioController {
 
     private final FuncionarioService funcionarioService;
+    private final ObjectMapperUtil objectMapperUtil;
 
     /**
      * @author João Luis
@@ -68,11 +70,7 @@ public class FuncionarioController {
     public ResponseEntity<FuncionarioResponseDTO> save(@Valid @RequestBody FuncionarioRequestDTO dto) {
         log.info("Requisição para salvar funcionário recebida no controller: {}", dto.username());
 
-        Funcionario funcionario = new Funcionario();
-        funcionario.setNome(dto.nome());
-        funcionario.setUsername(dto.username());
-        funcionario.setSenha(dto.senha());
-        funcionario.setPerfil(dto.perfil());
+        Funcionario funcionario = objectMapperUtil.map(dto, Funcionario.class);
         funcionario.setAtivo(dto.ativo() != null ? dto.ativo() : true);
 
         funcionarioService.save(funcionario);
@@ -89,7 +87,7 @@ public class FuncionarioController {
     @GetMapping(path = "/findall", produces = MediaType.APPLICATION_JSON_VALUE)
     public ResponseEntity<List<FuncionarioResponseDTO>> findAll() {
         log.debug("Requisição para listar todos os funcionários recebida no controller.");
-        return ResponseEntity.ok(toResponseList(funcionarioService.findAll()));
+        return ResponseEntity.ok(FuncionarioResponseDTO.fromEntities(funcionarioService.findAll()));
     }
 
     /**
@@ -102,7 +100,7 @@ public class FuncionarioController {
     @GetMapping(path = "/ativos", produces = MediaType.APPLICATION_JSON_VALUE)
     public ResponseEntity<List<FuncionarioResponseDTO>> findAllAtivos() {
         log.debug("Requisição para listar funcionários ativos recebida no controller.");
-        return ResponseEntity.ok(toResponseList(funcionarioService.findAllAtivos()));
+        return ResponseEntity.ok(FuncionarioResponseDTO.fromEntities(funcionarioService.findAllAtivos()));
     }
 
     /**
@@ -138,16 +136,15 @@ public class FuncionarioController {
         log.info("Requisição para atualizar funcionário ID: {}", id);
 
         Funcionario existente = funcionarioService.findById(id);
-        existente.setNome(dto.nome());
-        existente.setUsername(dto.username());
-        existente.setPerfil(dto.perfil());
+        String senhaAtual = existente.getSenha();
+        boolean ativoAtual = existente.isAtivo();
 
-        if (dto.senha() != null && !dto.senha().isBlank()) {
-            existente.setSenha(dto.senha());
+        objectMapperUtil.map(dto, existente);
+
+        if (dto.senha() == null || dto.senha().isBlank()) {
+            existente.setSenha(senhaAtual);
         }
-        if (dto.ativo() != null) {
-            existente.setAtivo(dto.ativo());
-        }
+        existente.setAtivo(dto.ativo() != null ? dto.ativo() : ativoAtual);
 
         Funcionario atualizado = funcionarioService.update(existente);
         return ResponseEntity.status(HttpStatus.OK).body(FuncionarioResponseDTO.fromEntity(atualizado));
@@ -166,9 +163,5 @@ public class FuncionarioController {
         log.info("Requisição para inativar funcionário ID: {}", id);
         funcionarioService.delete(id);
         return ResponseEntity.status(HttpStatus.NO_CONTENT).build();
-    }
-
-    private List<FuncionarioResponseDTO> toResponseList(List<Funcionario> funcionarios) {
-        return funcionarios.stream().map(FuncionarioResponseDTO::fromEntity).toList();
     }
 }

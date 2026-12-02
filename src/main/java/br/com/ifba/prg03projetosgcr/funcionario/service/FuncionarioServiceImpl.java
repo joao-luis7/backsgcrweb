@@ -7,6 +7,7 @@ package br.com.ifba.prg03projetosgcr.funcionario.service;
 import br.com.ifba.prg03projetosgcr.funcionario.entity.Funcionario;
 import br.com.ifba.prg03projetosgcr.funcionario.entity.enums.PerfilAcesso;
 import br.com.ifba.prg03projetosgcr.funcionario.repository.FuncionarioRepository;
+import br.com.ifba.prg03projetosgcr.infrastructure.exception.AutenticacaoException;
 import br.com.ifba.prg03projetosgcr.infrastructure.exception.RecursoNaoEncontradoException;
 import br.com.ifba.prg03projetosgcr.infrastructure.exception.RegraNegocioException;
 import br.com.ifba.prg03projetosgcr.util.ValidatorUtil;
@@ -67,19 +68,18 @@ public class FuncionarioServiceImpl implements FuncionarioService{
         Funcionario funcionario = funcionarioRepository.findByUsername(username)
                 .orElseThrow(() -> {
                     log.warn("Tentativa de login falhou: Funcionário não encontrado. Username: {}", username);
-                    // RegraNegocioException para violação de política
-                    return new RegraNegocioException("Credenciais inválidas. Verifique o usuário e a senha.");
+                    return new AutenticacaoException("Credenciais inválidas. Verifique o usuário e a senha.");
                 });
 
         if (!funcionario.isAtivo()) {
             log.warn("Tentativa de login de funcionário inativo. Username: {}", username);
-            throw new RegraNegocioException("Usuário inativo. Entre em contato com a administração.");
+            throw new AutenticacaoException("Usuário inativo. Entre em contato com a administração.");
         }
 
         if (!funcionario.getSenha().equals(senha)) {
             log.warn("Tentativa de login falhou: Senha incorreta. Username: {}", username);
             // Mensagem genérica por segurança (não indicar exatamente o que errou)
-            throw new RegraNegocioException("Credenciais inválidas. Verifique o usuário e a senha.");
+            throw new AutenticacaoException("Credenciais inválidas. Verifique o usuário e a senha.");
         }
 
         log.info("Autenticação realizada com sucesso para o username: {}", username);

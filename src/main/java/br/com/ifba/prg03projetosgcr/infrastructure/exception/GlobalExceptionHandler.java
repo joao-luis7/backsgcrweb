@@ -56,11 +56,7 @@ public class GlobalExceptionHandler {
             HttpServletRequest request) {
         log.warn("Violação de regra de negócio em {}: {}", request.getRequestURI(), ex.getMessage());
         String mensagem = ex.getMessage() != null ? ex.getMessage() : "Violação de regra de negócio.";
-        // Compatibilidade transitória até a Task 06 migrar FuncionarioServiceImpl para AutenticacaoException
-        HttpStatus status = (mensagem.contains("Credenciais inválidas") || mensagem.contains("Usuário inativo"))
-                ? HttpStatus.UNAUTHORIZED
-                : HttpStatus.BAD_REQUEST;
-        return buildResponse(status, mensagem, ex, request);
+        return buildResponse(HttpStatus.BAD_REQUEST, mensagem, ex, request);
     }
 
     @ExceptionHandler(IllegalArgumentException.class)

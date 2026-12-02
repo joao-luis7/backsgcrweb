@@ -10,11 +10,11 @@ import jakarta.validation.constraints.Size;
  */
 public record EnderecoRequestDTO(
         @NotBlank(message = "O bairro é obrigatório.")
-        @Size(max = 100, message = "O bairro deve ter no máximo 100 caracteres.")
+        @Size(min = 2, max = 100, message = "O bairro deve ter entre 2 e 100 caracteres.")
         String bairro,
 
         @NotBlank(message = "A rua é obrigatória.")
-        @Size(max = 150, message = "A rua deve ter no máximo 150 caracteres.")
+        @Size(min = 2, max = 150, message = "A rua deve ter entre 2 e 150 caracteres.")
         String rua,
 
         @NotBlank(message = "O número é obrigatório.")

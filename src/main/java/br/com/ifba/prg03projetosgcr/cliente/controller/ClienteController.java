@@ -7,12 +7,14 @@ import br.com.ifba.prg03projetosgcr.cliente.entity.Endereco;
 import br.com.ifba.prg03projetosgcr.cliente.service.ClienteService;
 import br.com.ifba.prg03projetosgcr.infrastructure.mapper.ObjectMapperUtil;
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.Positive;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
+import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -25,11 +27,12 @@ import org.springframework.web.bind.annotation.RestController;
 
 /**
  * Controller REST do módulo de clientes.
- * Recebe e devolve DTOs: a entidade Cliente nunca é exposta diretamente na fronteira HTTP
+ * Recebe e devolve DTOs validados na borda HTTP: a entidade Cliente nunca é exposta diretamente
  * e seu saldoDevedor é protegido contra manipulação direta pelo payload.
  *
  * @author João Luis
  */
+@Validated
 @Slf4j
 @RequiredArgsConstructor
 @RestController
@@ -80,15 +83,16 @@ public class ClienteController {
      * @apiNote Endpoint criado desde a versão 1.0.0
      *
      * Atualiza os dados cadastrais e endereço de um cliente existente sem alterar seu saldoDevedor.
-     * @param id identificador do cliente vindo da URL
+     * @param id identificador positivo do cliente vindo da URL
      * @param dto novos dados do cliente
      * @return 200 OK com o cliente atualizado, ou 404 Not Found se o id não existir.
      */
     @PutMapping(path = "/update/{id}",
             consumes = MediaType.APPLICATION_JSON_VALUE,
             produces = MediaType.APPLICATION_JSON_VALUE)
-    public ResponseEntity<ClienteResponseDTO> update(@PathVariable("id") Long id,
-                                                     @Valid @RequestBody ClienteRequestDTO dto) {
+    public ResponseEntity<ClienteResponseDTO> update(
+            @PathVariable("id") @Positive(message = "O ID do cliente deve ser um número positivo.") Long id,
+            @Valid @RequestBody ClienteRequestDTO dto) {
         log.info("Requisição para atualizar cliente ID: {}", id);
 
         Cliente existente = clienteService.findById(id);
@@ -120,11 +124,12 @@ public class ClienteController {
      * @apiNote Endpoint criado desde a versão 1.0.0
      *
      * Inativa logicamente um cliente (ativo = false).
-     * @param id identificador do cliente
+     * @param id identificador positivo do cliente
      * @return 204 No Content, ou 404 Not Found se o id não existir.
      */
     @DeleteMapping(path = "/delete/{id}")
-    public ResponseEntity<Void> delete(@PathVariable("id") Long id) {
+    public ResponseEntity<Void> delete(
+            @PathVariable("id") @Positive(message = "O ID do cliente deve ser um número positivo.") Long id) {
         log.info("Requisição para inativar cliente ID: {} recebida no controller", id);
         clienteService.delete(id);
         return ResponseEntity.status(HttpStatus.NO_CONTENT).build();
@@ -150,11 +155,12 @@ public class ClienteController {
      * @apiNote Endpoint criado desde a versão 1.0.0
      *
      * Busca um cliente pelo seu ID.
-     * @param id identificador do cliente
+     * @param id identificador positivo do cliente
      * @return 200 OK com os dados do cliente, ou 404 Not Found se não encontrado.
      */
     @GetMapping(path = "/findbyid/{id}", produces = MediaType.APPLICATION_JSON_VALUE)
-    public ResponseEntity<ClienteResponseDTO> findById(@PathVariable("id") Long id) {
+    public ResponseEntity<ClienteResponseDTO> findById(
+            @PathVariable("id") @Positive(message = "O ID do cliente deve ser um número positivo.") Long id) {
         log.debug("Requisição recebida para buscar cliente ID: {}", id);
         return ResponseEntity.status(HttpStatus.OK).body(ClienteResponseDTO.fromEntity(clienteService.findById(id)));
     }

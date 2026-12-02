@@ -24,18 +24,13 @@ public class ClienteServiceImpl implements ClienteService {
     private final ClienteRepository clienteRepository;
     private final ValidatorUtil validatorUtil;
 
-    // MÉTODO AUXILIAR: Concentra todas as regras de validação do Cliente
     private void validarCliente(Cliente cliente) {
         log.info("Iniciando validação do cliente");
 
-        // verificar nome
         validatorUtil.validateStringNotNullOrEmpty(cliente.getNome(), "nome do cliente");
-        // verifica telefone
         validatorUtil.validateStringNotNullOrEmpty(cliente.getTelefone(), "telefone do cliente");
-        // validação do Telefone (deve conter 11 digitos DDD + numero)
         validatorUtil.validateNumericString(cliente.getTelefone(), "telefone", 11);
 
-        // validação do Endereço
         if (cliente.getEndereco() != null) {
             log.debug("Cliente possui endereço, validando campos");
             validatorUtil.validateEndereco(
@@ -48,7 +43,7 @@ public class ClienteServiceImpl implements ClienteService {
     }
 
     @Override
-    @Transactional
+    @Transactional(rollbackFor = Exception.class)
     public Cliente save(Cliente cliente) {
         log.info("Salvando novo cliente: {}", cliente.getNome());
         validarCliente(cliente);
@@ -73,10 +68,14 @@ public class ClienteServiceImpl implements ClienteService {
     }
 
     @Override
-    @Transactional
+    @Transactional(rollbackFor = Exception.class)
     public Cliente update(Cliente cliente) {
+        if (cliente.getId() == null) {
+            log.warn("Tentativa de atualizar cliente sem ID informado.");
+            throw new RegraNegocioException("O ID do cliente é obrigatório para atualização.");
+        }
         log.info("Atualizando cliente ID: {}", cliente.getId());
-        findById(cliente.getId()); // verifica primeiro se o cliente realmente existe no banco
+        findById(cliente.getId());
         validarCliente(cliente);
 
         Cliente atualizado = clienteRepository.save(cliente);
@@ -85,7 +84,7 @@ public class ClienteServiceImpl implements ClienteService {
     }
 
     @Override
-    @Transactional
+    @Transactional(rollbackFor = Exception.class)
     public void delete(Long id) {
         log.info("Solicitação de desativação para o cliente ID: {}", id);
         Cliente cliente = findById(id);
@@ -115,7 +114,7 @@ public class ClienteServiceImpl implements ClienteService {
     }
 
     @Override
-    @Transactional
+    @Transactional(rollbackFor = Exception.class)
     public void atualizarSaldo(Long id, double novoValor) {
         log.info("Solicitação para atualizar saldo do cliente ID: {} para o valor: {}", id, novoValor);
 
@@ -135,9 +134,9 @@ public class ClienteServiceImpl implements ClienteService {
     @Transactional(readOnly = true)
     public Long contarClientesAtivosIdentificados() {
         log.debug("Contando o total de clientes ativos (excluindo balcão/não identificado)");
-        String CLIENTE_NAO_IDENTIFICADO = "Não Identificado";
+        String clienteNaoIdentificado = "Não Identificado";
 
-        Long total = clienteRepository.countByAtivoTrueAndNomeNot(CLIENTE_NAO_IDENTIFICADO);
+        Long total = clienteRepository.countByAtivoTrueAndNomeNot(clienteNaoIdentificado);
         return total != null ? total : 0L;
     }
 }

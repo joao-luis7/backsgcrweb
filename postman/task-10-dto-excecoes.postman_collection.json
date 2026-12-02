@@ -23,7 +23,7 @@
               "pm.test('Status é 400 Bad Request', function () {",
               "    pm.response.to.have.status(400);",
               "});",
-              "pm.test('ErrorResponse padronizado com validação de campos e sem stackTrace', function () {",
+              "pm.test('ErrorResponse padronizado com fieldErrors detalhado e sem stackTrace', function () {",
               "    const json = pm.response.json();",
               "    const raw = pm.response.text();",
               "    pm.expect(json).to.have.property('timestamp');",
@@ -32,6 +32,9 @@
               "    pm.expect(json.path).to.eql('/produtos/save');",
               "    pm.expect(json.message).to.include('nome');",
               "    pm.expect(json.message).to.include('precoUnidade');",
+              "    pm.expect(json.fieldErrors).to.be.an('array').that.is.not.empty;",
+              "    const campos = json.fieldErrors.map(e => e.field);",
+              "    pm.expect(campos).to.include.members(['nome', 'precoUnidade', 'precoCusto', 'quantidadeEstoque']);",
               "    pm.expect(json).to.not.have.property('stackTrace');",
               "    pm.expect(raw).to.not.include('at br.com');",
               "});"

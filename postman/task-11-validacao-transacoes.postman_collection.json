@@ -1,0 +1,252 @@
+{
+  "info": {
+    "name": "SGCR - Task 11 - Bean Validation Detalhada e Proteção de Borda",
+    "description": "Validação ponta a ponta da Entrega 2 (Bean Validation em Wrappers, aninhados e rotas) e Entrega 3 (fieldErrors estruturado no GlobalExceptionHandler).",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:8080",
+      "type": "string"
+    }
+  ],
+  "item": [
+    {
+      "name": "1. Produto — Omissão de Campos Numéricos Wrapper Não Zera Estoque/Preço (400)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status é 400 Bad Request', function () {",
+              "    pm.response.to.have.status(400);",
+              "});",
+              "pm.test('fieldErrors identifica precoUnidade, precoCusto e quantidadeEstoque ausentes', function () {",
+              "    const json = pm.response.json();",
+              "    pm.expect(json.status).to.eql(400);",
+              "    pm.expect(json.fieldErrors).to.be.an('array');",
+              "    const campos = json.fieldErrors.map(e => e.field);",
+              "    pm.expect(campos).to.include.members(['precoUnidade', 'precoCusto', 'quantidadeEstoque']);",
+              "    pm.expect(json).to.not.have.property('stackTrace');",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"nome\": \"Produto Sem Campos Numericos\"\n}"
+        },
+        "url": {
+          "raw": "{{baseUrl}}/produtos/save",
+          "host": ["{{baseUrl}}"],
+          "path": ["produtos", "save"]
+        }
+      }
+    },
+    {
+      "name": "2. Cliente — Validação Aninhada em EnderecoRequestDTO e Telefone (400)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status é 400 Bad Request', function () {",
+              "    pm.response.to.have.status(400);",
+              "});",
+              "pm.test('fieldErrors identifica campos simples e aninhados ordenados', function () {",
+              "    const json = pm.response.json();",
+              "    pm.expect(json.fieldErrors).to.be.an('array').that.is.not.empty;",
+              "    const campos = json.fieldErrors.map(e => e.field);",
+              "    pm.expect(campos).to.include.members(['endereco.bairro', 'endereco.numero', 'endereco.rua', 'nome', 'telefone']);",
+              "    pm.expect(json).to.not.have.property('stackTrace');",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"nome\": \"A\",\n  \"telefone\": \"123\",\n  \"endereco\": {\n    \"bairro\": \" \",\n    \"rua\": \"X\",\n    \"numero\": \"\"\n  }\n}"
+        },
+        "url": {
+          "raw": "{{baseUrl}}/clientes/save",
+          "host": ["{{baseUrl}}"],
+          "path": ["clientes", "save"]
+        }
+      }
+    },
+    {
+      "name": "3. Venda — Validação Aninhada em Lista de Itens e Quantidade Nula (400)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status é 400 Bad Request', function () {",
+              "    pm.response.to.have.status(400);",
+              "});",
+              "pm.test('fieldErrors identifica itens[0].produtoId e itens[0].quantidade', function () {",
+              "    const json = pm.response.json();",
+              "    pm.expect(json.fieldErrors).to.be.an('array');",
+              "    const campos = json.fieldErrors.map(e => e.field);",
+              "    pm.expect(campos).to.include.members(['clienteId', 'itens[0].produtoId', 'itens[0].quantidade']);",
+              "    pm.expect(json).to.not.have.property('stackTrace');",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"clienteId\": -1,\n  \"formaPagamento\": \"PIX\",\n  \"itens\": [\n    {\n      \"produtoId\": 0,\n      \"quantidade\": null\n    }\n  ]\n}"
+        },
+        "url": {
+          "raw": "{{baseUrl}}/vendas/save",
+          "host": ["{{baseUrl}}"],
+          "path": ["vendas", "save"]
+        }
+      }
+    },
+    {
+      "name": "4. Venda — Elemento Nulo na Lista de Itens Barrado na Borda Sem 500 (400)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status é 400 Bad Request (não 500)', function () {",
+              "    pm.response.to.have.status(400);",
+              "});",
+              "pm.test('fieldErrors aponta itens[0] nulo', function () {",
+              "    const json = pm.response.json();",
+              "    pm.expect(json.fieldErrors).to.be.an('array').that.is.not.empty;",
+              "    pm.expect(json.fieldErrors.some(e => e.field.startsWith('itens[0]'))).to.eql(true);",
+              "    pm.expect(json).to.not.have.property('stackTrace');",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"clienteId\": null,\n  \"formaPagamento\": \"DINHEIRO\",\n  \"itens\": [null]\n}"
+        },
+        "url": {
+          "raw": "{{baseUrl}}/vendas/save",
+          "host": ["{{baseUrl}}"],
+          "path": ["vendas", "save"]
+        }
+      }
+    },
+    {
+      "name": "5. Funcionário — Bloqueio de Senha Curta e Username com Espaço no PUT (400)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status é 400 Bad Request', function () {",
+              "    pm.response.to.have.status(400);",
+              "});",
+              "pm.test('fieldErrors identifica senha e username inválidos no update', function () {",
+              "    const json = pm.response.json();",
+              "    const campos = json.fieldErrors.map(e => e.field);",
+              "    pm.expect(campos).to.include.members(['senha', 'username']);",
+              "    pm.expect(json).to.not.have.property('stackTrace');",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "PUT",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"nome\": \"Admin Teste\",\n  \"username\": \"admin com espaco\",\n  \"senha\": \"12\",\n  \"perfil\": \"ADMIN\"\n}"
+        },
+        "url": {
+          "raw": "{{baseUrl}}/funcionarios/update/1",
+          "host": ["{{baseUrl}}"],
+          "path": ["funcionarios", "update", "1"]
+        }
+      }
+    },
+    {
+      "name": "6. PathVariable — Identificador Zero ou Negativo Barrado com @Positive (400)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status é 400 Bad Request', function () {",
+              "    pm.response.to.have.status(400);",
+              "});",
+              "pm.test('fieldErrors identifica o parâmetro id sem consultar o banco', function () {",
+              "    const json = pm.response.json();",
+              "    pm.expect(json.status).to.eql(400);",
+              "    pm.expect(json.fieldErrors).to.be.an('array').that.is.not.empty;",
+              "    pm.expect(json.fieldErrors[0].field).to.eql('id');",
+              "    pm.expect(json).to.not.have.property('stackTrace');",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/produtos/findbyid/0",
+          "host": ["{{baseUrl}}"],
+          "path": ["produtos", "findbyid", "0"]
+        }
+      }
+    }
+  ]
+}

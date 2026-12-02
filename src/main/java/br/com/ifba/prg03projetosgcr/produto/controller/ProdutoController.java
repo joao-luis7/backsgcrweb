@@ -8,12 +8,14 @@ import br.com.ifba.prg03projetosgcr.produto.dto.ProdutoResponseDTO;
 import br.com.ifba.prg03projetosgcr.produto.entity.Produto;
 import br.com.ifba.prg03projetosgcr.produto.service.ProdutoService;
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.Positive;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
+import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -26,10 +28,11 @@ import org.springframework.web.bind.annotation.RestController;
 
 /**
  * Controller REST do módulo de produtos.
- * Recebe e devolve DTOs para evitar exposição direta da entidade e problemas de carregamento LAZY.
+ * Recebe e devolve DTOs validados na borda HTTP para evitar exposição direta da entidade e erros LAZY.
  *
  * @author João Luis
  */
+@Validated
 @Slf4j
 @RequiredArgsConstructor
 @RestController
@@ -69,15 +72,16 @@ public class ProdutoController {
      *
      * Atualiza os dados e a categoria de um produto existente.
      * O id vem exclusivamente da URL.
-     * @param id identificador do produto
+     * @param id identificador positivo do produto
      * @param dto novos dados do produto
      * @return 200 OK com o produto atualizado, ou 404 Not Found se produto ou categoria não existirem.
      */
     @PutMapping(path = "/update/{id}",
             consumes = MediaType.APPLICATION_JSON_VALUE,
             produces = MediaType.APPLICATION_JSON_VALUE)
-    public ResponseEntity<ProdutoResponseDTO> update(@PathVariable("id") Long id,
-                                                     @Valid @RequestBody ProdutoRequestDTO dto) {
+    public ResponseEntity<ProdutoResponseDTO> update(
+            @PathVariable("id") @Positive(message = "O ID do produto deve ser um número positivo.") Long id,
+            @Valid @RequestBody ProdutoRequestDTO dto) {
         log.info("Requisição recebida para atualizar produto ID: {}", id);
 
         Produto existente = produtoService.findById(id);
@@ -95,11 +99,12 @@ public class ProdutoController {
      * @apiNote Endpoint criado desde a versão 1.0.0
      *
      * Inativa logicamente um produto (ativo = false). Não há exclusão física.
-     * @param id identificador do produto
+     * @param id identificador positivo do produto
      * @return 204 No Content, ou 404 Not Found se o id não existir.
      */
     @DeleteMapping(path = "/delete/{id}")
-    public ResponseEntity<Void> delete(@PathVariable("id") Long id) {
+    public ResponseEntity<Void> delete(
+            @PathVariable("id") @Positive(message = "O ID do produto deve ser um número positivo.") Long id) {
         log.info("Requisição recebida para deletar produto ID: {}", id);
         produtoService.delete(id);
         return ResponseEntity.status(HttpStatus.NO_CONTENT).build();
@@ -124,11 +129,12 @@ public class ProdutoController {
      * @apiNote Endpoint criado desde a versão 1.0.0
      *
      * Busca um produto pelo seu ID.
-     * @param id identificador do produto
+     * @param id identificador positivo do produto
      * @return 200 OK com os dados do produto, ou 404 Not Found se não encontrado.
      */
     @GetMapping(path = "/findbyid/{id}", produces = MediaType.APPLICATION_JSON_VALUE)
-    public ResponseEntity<ProdutoResponseDTO> findById(@PathVariable("id") Long id) {
+    public ResponseEntity<ProdutoResponseDTO> findById(
+            @PathVariable("id") @Positive(message = "O ID do produto deve ser um número positivo.") Long id) {
         log.debug("Requisição recebida para buscar produto ID: {}", id);
         return ResponseEntity.status(HttpStatus.OK).body(ProdutoResponseDTO.fromEntity(produtoService.findById(id)));
     }

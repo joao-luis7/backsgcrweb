@@ -25,7 +25,7 @@ public class CategoriaServiceImpl implements CategoriaService {
     private final ValidatorUtil validatorUtil;
 
     @Override
-    @Transactional
+    @Transactional(rollbackFor = Exception.class)
     public Categoria save(Categoria categoria) {
         log.info("A salvar nova categoria: {}", categoria.getNome());
         validatorUtil.validateStringNotNullOrEmpty(categoria.getNome(), "nome da categoria");
@@ -33,7 +33,7 @@ public class CategoriaServiceImpl implements CategoriaService {
     }
 
     @Override
-    @Transactional
+    @Transactional(rollbackFor = Exception.class)
     public Categoria update(Categoria categoria) {
         if (categoria.getId() == null) {
             log.warn("Tentativa de atualizar categoria sem ID");
@@ -46,7 +46,7 @@ public class CategoriaServiceImpl implements CategoriaService {
     }
 
     @Override
-    @Transactional
+    @Transactional(rollbackFor = Exception.class)
     public void delete(Long id) {
         log.info("A processar a inativação lógica da categoria com ID: {}", id);
         Categoria categoria = findById(id);

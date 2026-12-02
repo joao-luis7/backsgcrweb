@@ -1,14 +1,9 @@
 package br.com.ifba.prg03projetosgcr.venda.controller;
 
-import br.com.ifba.prg03projetosgcr.cliente.entity.Cliente;
-import br.com.ifba.prg03projetosgcr.cliente.service.ClienteService;
-import br.com.ifba.prg03projetosgcr.produto.entity.Produto;
-import br.com.ifba.prg03projetosgcr.produto.service.ProdutoService;
-import br.com.ifba.prg03projetosgcr.venda.dto.ItemVendaRequestDTO;
 import br.com.ifba.prg03projetosgcr.venda.dto.VendaRequestDTO;
 import br.com.ifba.prg03projetosgcr.venda.dto.VendaResponseDTO;
-import br.com.ifba.prg03projetosgcr.venda.entity.ItemVenda;
 import br.com.ifba.prg03projetosgcr.venda.entity.Venda;
+import br.com.ifba.prg03projetosgcr.venda.mapper.VendaMapper;
 import br.com.ifba.prg03projetosgcr.venda.service.VendaService;
 import jakarta.validation.Valid;
 import java.util.List;
@@ -27,7 +22,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 /**
  * Controller REST do módulo de vendas.
- * Recebe e devolve DTOs, delegando o cálculo financeiro e validação de regras ao servidor.
+ * Recebe e devolve DTOs, delegando a montagem do agregado ao VendaMapper e o cálculo financeiro ao servidor.
  *
  * @author João Luis
  */
@@ -38,8 +33,7 @@ import org.springframework.web.bind.annotation.RestController;
 public class VendaController {
 
     private final VendaService vendaService;
-    private final ProdutoService produtoService;
-    private final ClienteService clienteService;
+    private final VendaMapper vendaMapper;
 
     /**
      * @author João Luis
@@ -56,25 +50,9 @@ public class VendaController {
     public ResponseEntity<VendaResponseDTO> realizarVenda(@Valid @RequestBody VendaRequestDTO dto) {
         log.info("Requisição recebida para realizar nova venda");
 
-        Venda venda = new Venda();
-        venda.setFormaPagamento(dto.formaPagamento());
-
-        if (dto.clienteId() != null) {
-            Cliente cliente = clienteService.findById(dto.clienteId());
-            venda.setCliente(cliente);
-        }
-
-        for (ItemVendaRequestDTO itemDto : dto.itens()) {
-            Produto produto = produtoService.findById(itemDto.produtoId());
-            ItemVenda item = new ItemVenda();
-            item.setProduto(produto);
-            item.setQuantidade(itemDto.quantidade());
-            item.setVenda(venda);
-            venda.getItens().add(item);
-        }
-
+        Venda venda = vendaMapper.toEntity(dto);
         Venda salva = vendaService.realizarVenda(venda);
-        return ResponseEntity.status(HttpStatus.CREATED).body(VendaResponseDTO.fromEntityComItens(salva));
+        return ResponseEntity.status(HttpStatus.CREATED).body(vendaMapper.toResponseComItens(salva));
     }
 
     /**
@@ -87,10 +65,7 @@ public class VendaController {
     @GetMapping(path = "/findall", produces = MediaType.APPLICATION_JSON_VALUE)
     public ResponseEntity<List<VendaResponseDTO>> findAll() {
         log.debug("Requisição recebida para buscar todas as vendas");
-        List<VendaResponseDTO> response = vendaService.findAll().stream()
-                .map(VendaResponseDTO::fromEntity)
-                .toList();
-        return ResponseEntity.status(HttpStatus.OK).body(response);
+        return ResponseEntity.status(HttpStatus.OK).body(vendaMapper.toResponseList(vendaService.findAll()));
     }
 
     /**
@@ -105,7 +80,7 @@ public class VendaController {
     public ResponseEntity<VendaResponseDTO> findByIdComItens(@PathVariable("id") Long id) {
         log.debug("Requisição recebida para buscar venda detalhada (com itens) ID: {}", id);
         return ResponseEntity.status(HttpStatus.OK)
-                .body(VendaResponseDTO.fromEntityComItens(vendaService.findByIdComItens(id)));
+                .body(vendaMapper.toResponseComItens(vendaService.findByIdComItens(id)));
     }
 
     /**

@@ -4,6 +4,7 @@ import br.com.ifba.prg03projetosgcr.pagamento.entity.FormaPagamento;
 import br.com.ifba.prg03projetosgcr.venda.entity.Venda;
 import br.com.ifba.prg03projetosgcr.venda.entity.enums.StatusVenda;
 import java.time.LocalDateTime;
+import java.util.Collection;
 import java.util.List;
 
 /**
@@ -26,9 +27,12 @@ public record VendaResponseDTO(
      * Converte uma entidade Venda em VendaResponseDTO sem inicializar a coleção LAZY de itens.
      *
      * @param venda entidade persistida
-     * @return DTO resumido da venda com lista de itens vazia
+     * @return DTO resumido da venda com lista de itens vazia, ou null se venda for null
      */
     public static VendaResponseDTO fromEntity(Venda venda) {
+        if (venda == null) {
+            return null;
+        }
         return buildDto(venda, List.of());
     }
 
@@ -36,13 +40,22 @@ public record VendaResponseDTO(
      * Converte uma entidade Venda (com itens já carregados) em VendaResponseDTO completo.
      *
      * @param venda entidade persistida com itens carregados
-     * @return DTO completo da venda incluindo seus itens
+     * @return DTO completo da venda incluindo seus itens, ou null se venda for null
      */
     public static VendaResponseDTO fromEntityComItens(Venda venda) {
-        List<ItemVendaResponseDTO> itensDto = venda.getItens() != null
-                ? venda.getItens().stream().map(ItemVendaResponseDTO::fromEntity).toList()
-                : List.of();
-        return buildDto(venda, itensDto);
+        if (venda == null) {
+            return null;
+        }
+        return buildDto(venda, ItemVendaResponseDTO.fromEntities(venda.getItens()));
+    }
+
+    public static List<VendaResponseDTO> fromEntities(Collection<Venda> vendas) {
+        if (vendas == null || vendas.isEmpty()) {
+            return List.of();
+        }
+        return vendas.stream()
+                .map(VendaResponseDTO::fromEntity)
+                .toList();
     }
 
     private static VendaResponseDTO buildDto(Venda venda, List<ItemVendaResponseDTO> itens) {

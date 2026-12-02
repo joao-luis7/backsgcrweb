@@ -10,12 +10,14 @@ import br.com.ifba.prg03projetosgcr.pagamento.dto.PagamentoUpdateRequestDTO;
 import br.com.ifba.prg03projetosgcr.pagamento.entity.Pagamento;
 import br.com.ifba.prg03projetosgcr.pagamento.service.PagamentoService;
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.Positive;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
+import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -27,10 +29,11 @@ import org.springframework.web.bind.annotation.RestController;
 
 /**
  * Controller REST do módulo de pagamentos.
- * Recebe e devolve DTOs para proteger o saldo devedor do cliente e evitar erros de carregamento LAZY.
+ * Recebe e devolve DTOs validados na borda HTTP para proteger o saldo devedor do cliente e evitar erros LAZY.
  *
  * @author João Luis
  */
+@Validated
 @RequiredArgsConstructor
 @Slf4j
 @RestController
@@ -82,11 +85,12 @@ public class PagamentoController {
      * @apiNote Endpoint criado desde a versão 1.0.0
      *
      * Busca um recibo de pagamento pelo seu ID.
-     * @param id identificador do pagamento
+     * @param id identificador positivo do pagamento
      * @return 200 OK com os dados do pagamento, ou 404 Not Found se o id não existir.
      */
     @GetMapping(path = "/findbyid/{id}", produces = MediaType.APPLICATION_JSON_VALUE)
-    public ResponseEntity<PagamentoResponseDTO> findById(@PathVariable("id") Long id) {
+    public ResponseEntity<PagamentoResponseDTO> findById(
+            @PathVariable("id") @Positive(message = "O ID do pagamento deve ser um número positivo.") Long id) {
         log.debug("Requisição para buscar pagamento ID: {} recebida no controller", id);
         return ResponseEntity.status(HttpStatus.OK)
                 .body(PagamentoResponseDTO.fromEntity(pagamentoService.findById(id)));
@@ -97,11 +101,12 @@ public class PagamentoController {
      * @apiNote Endpoint criado desde a versão 1.0.0
      *
      * Lista o histórico de pagamentos de um cliente específico.
-     * @param idCliente identificador do cliente
+     * @param idCliente identificador positivo do cliente
      * @return 200 OK com os pagamentos vinculados ao cliente.
      */
     @GetMapping(path = "/cliente/{idCliente}", produces = MediaType.APPLICATION_JSON_VALUE)
-    public ResponseEntity<List<PagamentoResponseDTO>> findByClienteId(@PathVariable("idCliente") Long idCliente) {
+    public ResponseEntity<List<PagamentoResponseDTO>> findByClienteId(
+            @PathVariable("idCliente") @Positive(message = "O ID do cliente deve ser um número positivo.") Long idCliente) {
         log.debug("Requisição para buscar pagamentos do cliente ID: {} recebida no controller", idCliente);
         return ResponseEntity.status(HttpStatus.OK)
                 .body(PagamentoResponseDTO.fromEntities(pagamentoService.findByClienteId(idCliente)));
@@ -113,15 +118,16 @@ public class PagamentoController {
      *
      * Atualiza valor e forma de pagamento de um recibo existente, preservando dataHora e cliente originais
      * e recalculando o saldo devedor do cliente na mesma transação.
-     * @param id identificador do pagamento vindo da URL
+     * @param id identificador positivo do pagamento vindo da URL
      * @param dto novos dados do pagamento (valorTotal e formaPagamento)
      * @return 200 OK com o recibo atualizado, ou 404 Not Found se o id não existir.
      */
     @PutMapping(path = "/update/{id}",
             consumes = MediaType.APPLICATION_JSON_VALUE,
             produces = MediaType.APPLICATION_JSON_VALUE)
-    public ResponseEntity<PagamentoResponseDTO> update(@PathVariable("id") Long id,
-                                                       @Valid @RequestBody PagamentoUpdateRequestDTO dto) {
+    public ResponseEntity<PagamentoResponseDTO> update(
+            @PathVariable("id") @Positive(message = "O ID do pagamento deve ser um número positivo.") Long id,
+            @Valid @RequestBody PagamentoUpdateRequestDTO dto) {
         log.info("Requisição para atualizar pagamento ID: {} recebida no controller", id);
 
         Pagamento pagamento = pagamentoService.findById(id);
@@ -136,11 +142,12 @@ public class PagamentoController {
      * @apiNote Endpoint criado desde a versão 1.0.0
      *
      * Exclui um recibo de pagamento e restaura o valor no saldo devedor do cliente (quando não FIADO).
-     * @param id identificador do pagamento
+     * @param id identificador positivo do pagamento
      * @return 204 No Content, ou 404 Not Found se o id não existir.
      */
     @DeleteMapping(path = "/delete/{id}")
-    public ResponseEntity<Void> delete(@PathVariable("id") Long id) {
+    public ResponseEntity<Void> delete(
+            @PathVariable("id") @Positive(message = "O ID do pagamento deve ser um número positivo.") Long id) {
         log.info("Requisição para deletar pagamento ID: {} recebida no controller", id);
         pagamentoService.delete(id);
         return ResponseEntity.status(HttpStatus.NO_CONTENT).build();

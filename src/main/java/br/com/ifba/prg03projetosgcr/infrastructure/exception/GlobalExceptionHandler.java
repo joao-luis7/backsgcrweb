@@ -5,25 +5,33 @@ import jakarta.validation.ConstraintViolationException;
 import java.io.PrintWriter;
 import java.io.StringWriter;
 import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.List;
 import java.util.stream.Collectors;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.context.MessageSourceResolvable;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
+import org.springframework.validation.FieldError;
+import org.springframework.validation.ObjectError;
+import org.springframework.validation.method.ParameterValidationResult;
 import org.springframework.web.HttpRequestMethodNotSupportedException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.MissingServletRequestParameterException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.method.annotation.HandlerMethodValidationException;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 import org.springframework.web.servlet.resource.NoResourceFoundException;
 
 /**
  * Barreira global de tratamento de exceções da API REST (@RestControllerAdvice),
- * interceptando falhas de domínio, validação, banco de dados e protocolo HTTP
- * para retornar respostas padronizadas em ErrorResponse sem expor stack traces em produção (SEC-04).
+ * interceptando falhas de domínio, validação de campos (@Valid/@Validated), banco de dados
+ * e protocolo HTTP para retornar respostas padronizadas em ErrorResponse sem expor stack traces em produção (SEC-04).
  *
  * @author João Luis
  */
@@ -72,22 +80,65 @@ public class GlobalExceptionHandler {
     public ResponseEntity<ErrorResponse> handleMethodArgumentNotValid(
             MethodArgumentNotValidException ex,
             HttpServletRequest request) {
-        String mensagem = ex.getBindingResult().getFieldErrors().stream()
-                .map(error -> error.getField() + ": " + error.getDefaultMessage())
-                .collect(Collectors.joining("; "));
-        log.warn("Erro de validação do DTO em {}: {}", request.getRequestURI(), mensagem);
-        return buildResponse(HttpStatus.BAD_REQUEST, mensagem, ex, request);
+        List<FieldValidationError> erros = new ArrayList<>();
+
+        for (FieldError fieldError : ex.getBindingResult().getFieldErrors()) {
+            erros.add(new FieldValidationError(
+                    fieldError.getField(),
+                    mensagemPadraoOuFallback(fieldError.getDefaultMessage())
+            ));
+        }
+
+        for (ObjectError globalError : ex.getBindingResult().getGlobalErrors()) {
+            erros.add(new FieldValidationError(
+                    globalError.getObjectName(),
+                    mensagemPadraoOuFallback(globalError.getDefaultMessage())
+            ));
+        }
+
+        return buildValidationResponse(erros, ex, request);
     }
 
     @ExceptionHandler(ConstraintViolationException.class)
     public ResponseEntity<ErrorResponse> handleConstraintViolation(
             ConstraintViolationException ex,
             HttpServletRequest request) {
-        String mensagem = ex.getConstraintViolations().stream()
-                .map(v -> v.getPropertyPath() + ": " + v.getMessage())
-                .collect(Collectors.joining("; "));
-        log.warn("Violação de restrição em parâmetros em {}: {}", request.getRequestURI(), mensagem);
-        return buildResponse(HttpStatus.BAD_REQUEST, mensagem, ex, request);
+        List<FieldValidationError> erros = ex.getConstraintViolations().stream()
+                .map(v -> new FieldValidationError(
+                        extrairNomeParametroFolha(v.getPropertyPath() != null ? v.getPropertyPath().toString() : null),
+                        mensagemPadraoOuFallback(v.getMessage())
+                ))
+                .toList();
+
+        return buildValidationResponse(erros, ex, request);
+    }
+
+    @ExceptionHandler(HandlerMethodValidationException.class)
+    public ResponseEntity<ErrorResponse> handleHandlerMethodValidation(
+            HandlerMethodValidationException ex,
+            HttpServletRequest request) {
+        List<FieldValidationError> erros = new ArrayList<>();
+
+        for (ParameterValidationResult result : ex.getParameterValidationResults()) {
+            String paramName = result.getMethodParameter().getParameterName();
+            String fallbackField = (paramName != null && !paramName.isBlank()) ? paramName : "parametro";
+
+            for (MessageSourceResolvable resolvable : result.getResolvableErrors()) {
+                if (resolvable instanceof FieldError fieldError) {
+                    erros.add(new FieldValidationError(
+                            fieldError.getField(),
+                            mensagemPadraoOuFallback(fieldError.getDefaultMessage())
+                    ));
+                } else {
+                    erros.add(new FieldValidationError(
+                            fallbackField,
+                            mensagemPadraoOuFallback(resolvable.getDefaultMessage())
+                    ));
+                }
+            }
+        }
+
+        return buildValidationResponse(erros, ex, request);
     }
 
     @ExceptionHandler(MissingServletRequestParameterException.class)
@@ -173,25 +224,73 @@ public class GlobalExceptionHandler {
         );
     }
 
+    private ResponseEntity<ErrorResponse> buildValidationResponse(
+            List<FieldValidationError> errosBrutos,
+            Exception ex,
+            HttpServletRequest request) {
+        List<FieldValidationError> errosOrdenados = errosBrutos.stream()
+                .sorted(Comparator.comparing(FieldValidationError::field)
+                        .thenComparing(FieldValidationError::message))
+                .distinct()
+                .toList();
+
+        String mensagemResumo = errosOrdenados.isEmpty()
+                ? "Erro de validação nos dados enviados."
+                : errosOrdenados.stream()
+                        .map(erro -> erro.field() + ": " + erro.message())
+                        .collect(Collectors.joining("; "));
+
+        log.warn("Erro de validação em {} ({} campo(s)): {}",
+                request.getRequestURI(), errosOrdenados.size(), mensagemResumo);
+
+        ErrorResponse body = new ErrorResponse(
+                LocalDateTime.now(),
+                HttpStatus.BAD_REQUEST.value(),
+                HttpStatus.BAD_REQUEST.getReasonPhrase(),
+                mensagemResumo,
+                request.getRequestURI(),
+                errosOrdenados,
+                extrairStackTraceSeHabilitado(ex)
+        );
+        return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(body);
+    }
+
     private ResponseEntity<ErrorResponse> buildResponse(
             HttpStatus status,
             String message,
             Exception ex,
             HttpServletRequest request) {
-        String stackTrace = null;
-        if (printStackTrace && ex != null) {
-            StringWriter sw = new StringWriter();
-            ex.printStackTrace(new PrintWriter(sw));
-            stackTrace = sw.toString();
-        }
         ErrorResponse body = new ErrorResponse(
                 LocalDateTime.now(),
                 status.value(),
                 status.getReasonPhrase(),
                 message,
                 request.getRequestURI(),
-                stackTrace
+                extrairStackTraceSeHabilitado(ex)
         );
         return ResponseEntity.status(status).body(body);
+    }
+
+    private String extrairStackTraceSeHabilitado(Exception ex) {
+        if (!printStackTrace || ex == null) {
+            return null;
+        }
+        StringWriter sw = new StringWriter();
+        ex.printStackTrace(new PrintWriter(sw));
+        return sw.toString();
+    }
+
+    private String extrairNomeParametroFolha(String propertyPath) {
+        if (propertyPath == null || propertyPath.isBlank()) {
+            return "parametro";
+        }
+        int ultimoPonto = propertyPath.lastIndexOf('.');
+        return ultimoPonto >= 0 ? propertyPath.substring(ultimoPonto + 1) : propertyPath;
+    }
+
+    private String mensagemPadraoOuFallback(String defaultMessage) {
+        return (defaultMessage != null && !defaultMessage.isBlank())
+                ? defaultMessage
+                : "Valor inválido.";
     }
 }

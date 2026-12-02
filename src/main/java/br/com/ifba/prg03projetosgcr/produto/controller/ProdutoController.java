@@ -2,7 +2,6 @@ package br.com.ifba.prg03projetosgcr.produto.controller;
 
 import br.com.ifba.prg03projetosgcr.categoria.entity.Categoria;
 import br.com.ifba.prg03projetosgcr.categoria.service.CategoriaService;
-import br.com.ifba.prg03projetosgcr.infrastructure.exception.RecursoNaoEncontradoException;
 import br.com.ifba.prg03projetosgcr.produto.dto.ProdutoRequestDTO;
 import br.com.ifba.prg03projetosgcr.produto.dto.ProdutoResponseDTO;
 import br.com.ifba.prg03projetosgcr.produto.entity.Produto;
@@ -183,9 +182,7 @@ public class ProdutoController {
         }
 
         if (dto.categoriaId() != null) {
-            Categoria categoria = categoriaService.findById(dto.categoriaId())
-                    .orElseThrow(() -> new RecursoNaoEncontradoException(
-                            "Categoria não encontrada para o ID: " + dto.categoriaId()));
+            Categoria categoria = categoriaService.findById(dto.categoriaId());
             produto.setCategoria(categoria);
         } else {
             produto.setCategoria(null);

@@ -4,7 +4,7 @@ import br.com.ifba.prg03projetosgcr.categoria.dto.CategoriaRequestDTO;
 import br.com.ifba.prg03projetosgcr.categoria.dto.CategoriaResponseDTO;
 import br.com.ifba.prg03projetosgcr.categoria.entity.Categoria;
 import br.com.ifba.prg03projetosgcr.categoria.service.CategoriaService;
-import br.com.ifba.prg03projetosgcr.infrastructure.exception.RecursoNaoEncontradoException;
+import br.com.ifba.prg03projetosgcr.infrastructure.mapper.ObjectMapperUtil;
 import jakarta.validation.Valid;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
@@ -34,6 +34,7 @@ import org.springframework.web.bind.annotation.RestController;
 public class CategoriaController {
 
     private final CategoriaService categoriaService;
+    private final ObjectMapperUtil objectMapperUtil;
 
     /**
      * @author João Luis
@@ -49,9 +50,7 @@ public class CategoriaController {
     public ResponseEntity<CategoriaResponseDTO> save(@Valid @RequestBody CategoriaRequestDTO dto) {
         log.info("Requisição para cadastrar categoria: {}", dto.nome());
 
-        Categoria categoria = new Categoria();
-        categoria.setNome(dto.nome());
-        categoria.setDescricao(dto.descricao());
+        Categoria categoria = objectMapperUtil.map(dto, Categoria.class);
         categoria.setAtivo(dto.ativo() != null ? dto.ativo() : true);
 
         Categoria salva = categoriaService.save(categoria);
@@ -75,12 +74,10 @@ public class CategoriaController {
                                                        @Valid @RequestBody CategoriaRequestDTO dto) {
         log.info("Requisição para atualizar categoria ID: {}", id);
 
-        Categoria existente = buscarOuFalhar(id);
-        existente.setNome(dto.nome());
-        existente.setDescricao(dto.descricao());
-        if (dto.ativo() != null) {
-            existente.setAtivo(dto.ativo());
-        }
+        Categoria existente = categoriaService.findById(id);
+        boolean ativoAtual = existente.isAtivo();
+        objectMapperUtil.map(dto, existente);
+        existente.setAtivo(dto.ativo() != null ? dto.ativo() : ativoAtual);
 
         Categoria atualizada = categoriaService.update(existente);
         return ResponseEntity.status(HttpStatus.OK).body(CategoriaResponseDTO.fromEntity(atualizada));
@@ -112,7 +109,8 @@ public class CategoriaController {
     @GetMapping(path = "/findbyid/{id}", produces = MediaType.APPLICATION_JSON_VALUE)
     public ResponseEntity<CategoriaResponseDTO> findById(@PathVariable("id") Long id) {
         log.debug("Requisição para buscar categoria ID: {}", id);
-        return ResponseEntity.status(HttpStatus.OK).body(CategoriaResponseDTO.fromEntity(buscarOuFalhar(id)));
+        return ResponseEntity.status(HttpStatus.OK)
+                .body(CategoriaResponseDTO.fromEntity(categoriaService.findById(id)));
     }
 
     /**
@@ -125,7 +123,8 @@ public class CategoriaController {
     @GetMapping(path = "/findall", produces = MediaType.APPLICATION_JSON_VALUE)
     public ResponseEntity<List<CategoriaResponseDTO>> findAll() {
         log.debug("Requisição para listar todas as categorias");
-        return ResponseEntity.status(HttpStatus.OK).body(toResponseList(categoriaService.findAll()));
+        return ResponseEntity.status(HttpStatus.OK)
+                .body(CategoriaResponseDTO.fromEntities(categoriaService.findAll()));
     }
 
     /**
@@ -138,16 +137,7 @@ public class CategoriaController {
     @GetMapping(path = "/ativas", produces = MediaType.APPLICATION_JSON_VALUE)
     public ResponseEntity<List<CategoriaResponseDTO>> findAllAtivas() {
         log.debug("Requisição para listar categorias ativas");
-        return ResponseEntity.status(HttpStatus.OK).body(toResponseList(categoriaService.findAllAtivas()));
-    }
-
-    // Converte o Optional do service em entidade ou lança 404 (nunca devolve null)
-    private Categoria buscarOuFalhar(Long id) {
-        return categoriaService.findById(id)
-                .orElseThrow(() -> new RecursoNaoEncontradoException("Categoria não encontrada para o ID: " + id));
-    }
-
-    private List<CategoriaResponseDTO> toResponseList(List<Categoria> categorias) {
-        return categorias.stream().map(CategoriaResponseDTO::fromEntity).toList();
+        return ResponseEntity.status(HttpStatus.OK)
+                .body(CategoriaResponseDTO.fromEntities(categoriaService.findAllAtivas()));
     }
 }

@@ -24,7 +24,9 @@
               "    pm.response.to.have.status(200);",
               "});",
               "pm.test('Contém faturamentoDoDia', function () {",
-              "    pm.expect(pm.response.json()).to.have.property('faturamentoDoDia');",
+              "    const json = pm.response.json();",
+              "    pm.expect(json.faturamentoDoDia).to.be.a('number');",
+              "    pm.expect(Object.keys(json)).to.eql(['faturamentoDoDia']);",
               "});"
             ]
           }
@@ -52,7 +54,9 @@
               "    pm.response.to.have.status(200);",
               "});",
               "pm.test('Contém totalVendasDoDia', function () {",
-              "    pm.expect(pm.response.json()).to.have.property('totalVendasDoDia');",
+              "    const json = pm.response.json();",
+              "    pm.expect(json.totalVendasDoDia).to.be.a('number');",
+              "    pm.expect(Object.keys(json)).to.eql(['totalVendasDoDia']);",
               "});"
             ]
           }
@@ -113,7 +117,9 @@
               "    pm.response.to.have.status(200);",
               "});",
               "pm.test('Contém totalClientesAtivos', function () {",
-              "    pm.expect(pm.response.json()).to.have.property('totalClientesAtivos');",
+              "    const json = pm.response.json();",
+              "    pm.expect(json.totalClientesAtivos).to.be.a('number');",
+              "    pm.expect(Object.keys(json)).to.eql(['totalClientesAtivos']);",
               "});"
             ]
           }

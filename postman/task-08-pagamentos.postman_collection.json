@@ -379,7 +379,9 @@
               "    pm.response.to.have.status(200);",
               "});",
               "pm.test('Retorna faturamentoUltimos30Dias numérico', function () {",
-              "    pm.expect(pm.response.json().faturamentoUltimos30Dias).to.be.a('number');",
+              "    const json = pm.response.json();",
+              "    pm.expect(json.faturamentoUltimos30Dias).to.be.a('number');",
+              "    pm.expect(Object.keys(json)).to.eql(['faturamentoUltimos30Dias']);",
               "});"
             ]
           }
@@ -409,6 +411,7 @@
               "const json = pm.response.json();",
               "pm.test('Atualiza recibo e recalcula saldo devedor para 60', function () {",
               "    pm.expect(json.id).to.eql(Number(pm.collectionVariables.get('pagamentoId')));",
+              "    pm.expect(json.clienteId).to.eql(Number(pm.collectionVariables.get('clientePagId')));",
               "    pm.expect(json.valorTotal).to.eql(40);",
               "    pm.expect(json.formaPagamento).to.eql('DINHEIRO');",
               "    pm.expect(json.clienteSaldoDevedorAtual).to.eql(60);",
@@ -427,7 +430,7 @@
         ],
         "body": {
           "mode": "raw",
-          "raw": "{\n  \"clienteId\": {{clientePagId}},\n  \"valorTotal\": 40.00,\n  \"formaPagamento\": \"DINHEIRO\"\n}",
+          "raw": "{\n  \"valorTotal\": 40.00,\n  \"formaPagamento\": \"DINHEIRO\"\n}",
           "options": {
             "raw": {
               "language": "json"
@@ -466,7 +469,7 @@
         ],
         "body": {
           "mode": "raw",
-          "raw": "{\n  \"clienteId\": {{clientePagId}},\n  \"valorTotal\": -10.00,\n  \"formaPagamento\": \"DINHEIRO\"\n}",
+          "raw": "{\n  \"valorTotal\": -10.00,\n  \"formaPagamento\": \"DINHEIRO\"\n}",
           "options": {
             "raw": {
               "language": "json"
@@ -508,7 +511,7 @@
         ],
         "body": {
           "mode": "raw",
-          "raw": "{\n  \"clienteId\": {{clientePagId}},\n  \"valorTotal\": 20.00,\n  \"formaPagamento\": \"PIX\"\n}",
+          "raw": "{\n  \"valorTotal\": 20.00,\n  \"formaPagamento\": \"PIX\"\n}",
           "options": {
             "raw": {
               "language": "json"

@@ -3,6 +3,7 @@ package br.com.ifba.prg03projetosgcr.cliente.service;
 import br.com.ifba.prg03projetosgcr.cliente.entity.Cliente;
 import br.com.ifba.prg03projetosgcr.cliente.repository.ClienteRepository;
 import br.com.ifba.prg03projetosgcr.infrastructure.exception.RecursoNaoEncontradoException;
+import br.com.ifba.prg03projetosgcr.infrastructure.exception.RegraNegocioException;
 import br.com.ifba.prg03projetosgcr.util.ValidatorUtil;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
@@ -121,7 +122,7 @@ public class ClienteServiceImpl implements ClienteService {
         Cliente cliente = findById(id);
 
         if (novoValor < 0) {
-            throw new IllegalArgumentException("Erro: O saldo devedor não pode ser um valor negativo.");
+            throw new RegraNegocioException("Erro: O saldo devedor não pode ser um valor negativo.");
         }
 
         cliente.setSaldoDevedor(novoValor);

@@ -5,6 +5,7 @@ import br.com.ifba.prg03projetosgcr.cliente.dto.ClienteResponseDTO;
 import br.com.ifba.prg03projetosgcr.cliente.entity.Cliente;
 import br.com.ifba.prg03projetosgcr.cliente.entity.Endereco;
 import br.com.ifba.prg03projetosgcr.cliente.service.ClienteService;
+import br.com.ifba.prg03projetosgcr.infrastructure.mapper.ObjectMapperUtil;
 import jakarta.validation.Valid;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
@@ -36,6 +37,7 @@ import org.springframework.web.bind.annotation.RestController;
 public class ClienteController {
 
     private final ClienteService clienteService;
+    private final ObjectMapperUtil objectMapperUtil;
 
     /**
      * @author João Luis
@@ -51,20 +53,9 @@ public class ClienteController {
     public ResponseEntity<ClienteResponseDTO> save(@Valid @RequestBody ClienteRequestDTO dto) {
         log.info("Requisição para salvar cliente recebida no controller: {}", dto.nome());
 
-        Cliente cliente = new Cliente();
-        cliente.setNome(dto.nome());
-        cliente.setTelefone(dto.telefone());
+        Cliente cliente = objectMapperUtil.map(dto, Cliente.class);
         cliente.setAtivo(dto.ativo() != null ? dto.ativo() : true);
         cliente.setSaldoDevedor(0.0);
-
-        if (dto.endereco() != null) {
-            Endereco endereco = new Endereco();
-            endereco.setBairro(dto.endereco().bairro());
-            endereco.setRua(dto.endereco().rua());
-            endereco.setNumero(dto.endereco().numero());
-            endereco.setPontoReferencia(dto.endereco().pontoReferencia());
-            cliente.setEndereco(endereco);
-        }
 
         Cliente salvo = clienteService.save(cliente);
         return ResponseEntity.status(HttpStatus.CREATED).body(ClienteResponseDTO.fromEntity(salvo));
@@ -80,10 +71,8 @@ public class ClienteController {
     @GetMapping(path = "/findall", produces = MediaType.APPLICATION_JSON_VALUE)
     public ResponseEntity<List<ClienteResponseDTO>> findAll() {
         log.debug("Requisição para listar todos os clientes recebida no controller");
-        List<ClienteResponseDTO> response = clienteService.findAll().stream()
-                .map(ClienteResponseDTO::fromEntity)
-                .toList();
-        return ResponseEntity.status(HttpStatus.OK).body(response);
+        return ResponseEntity.status(HttpStatus.OK)
+                .body(ClienteResponseDTO.fromEntities(clienteService.findAll()));
     }
 
     /**
@@ -113,13 +102,11 @@ public class ClienteController {
         if (dto.endereco() != null) {
             Endereco endereco = existente.getEndereco();
             if (endereco == null) {
-                endereco = new Endereco();
+                endereco = objectMapperUtil.map(dto.endereco(), Endereco.class);
                 existente.setEndereco(endereco);
+            } else {
+                objectMapperUtil.map(dto.endereco(), endereco);
             }
-            endereco.setBairro(dto.endereco().bairro());
-            endereco.setRua(dto.endereco().rua());
-            endereco.setNumero(dto.endereco().numero());
-            endereco.setPontoReferencia(dto.endereco().pontoReferencia());
         } else {
             existente.setEndereco(null);
         }
@@ -154,10 +141,8 @@ public class ClienteController {
     @GetMapping(path = "/findbynome", produces = MediaType.APPLICATION_JSON_VALUE)
     public ResponseEntity<List<ClienteResponseDTO>> findByNome(@RequestParam(name = "nome", required = false) String nome) {
         log.debug("Requisição para buscar clientes por nome: {} recebida no controller", nome);
-        List<ClienteResponseDTO> response = clienteService.findByNome(nome).stream()
-                .map(ClienteResponseDTO::fromEntity)
-                .toList();
-        return ResponseEntity.status(HttpStatus.OK).body(response);
+        return ResponseEntity.status(HttpStatus.OK)
+                .body(ClienteResponseDTO.fromEntities(clienteService.findByNome(nome)));
     }
 
     /**

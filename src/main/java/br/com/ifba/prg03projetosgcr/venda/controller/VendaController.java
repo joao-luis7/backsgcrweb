@@ -6,12 +6,14 @@ import br.com.ifba.prg03projetosgcr.venda.entity.Venda;
 import br.com.ifba.prg03projetosgcr.venda.mapper.VendaMapper;
 import br.com.ifba.prg03projetosgcr.venda.service.VendaService;
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.Positive;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
+import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -22,10 +24,11 @@ import org.springframework.web.bind.annotation.RestController;
 
 /**
  * Controller REST do módulo de vendas.
- * Recebe e devolve DTOs, delegando a montagem do agregado ao VendaMapper e o cálculo financeiro ao servidor.
+ * Recebe e devolve DTOs validados na borda HTTP, delegando a montagem ao VendaMapper e os cálculos ao servidor.
  *
  * @author João Luis
  */
+@Validated
 @Slf4j
 @RequiredArgsConstructor
 @RestController
@@ -73,11 +76,12 @@ public class VendaController {
      * @apiNote Endpoint criado desde a versão 1.0.0
      *
      * Busca uma venda detalhada pelo ID, incluindo todos os itens e produtos.
-     * @param id identificador da venda
+     * @param id identificador positivo da venda
      * @return 200 OK com a venda e seus itens, ou 404 Not Found se o id não existir.
      */
     @GetMapping(path = "/findbyid/{id}", produces = MediaType.APPLICATION_JSON_VALUE)
-    public ResponseEntity<VendaResponseDTO> findByIdComItens(@PathVariable("id") Long id) {
+    public ResponseEntity<VendaResponseDTO> findByIdComItens(
+            @PathVariable("id") @Positive(message = "O ID da venda deve ser um número positivo.") Long id) {
         log.debug("Requisição recebida para buscar venda detalhada (com itens) ID: {}", id);
         return ResponseEntity.status(HttpStatus.OK)
                 .body(vendaMapper.toResponseComItens(vendaService.findByIdComItens(id)));
@@ -88,11 +92,12 @@ public class VendaController {
      * @apiNote Endpoint criado desde a versão 1.0.0
      *
      * Cancela uma venda existente, devolvendo o estoque dos produtos e estornando o saldo devedor se FIADO.
-     * @param id identificador da venda
+     * @param id identificador positivo da venda
      * @return 204 No Content, 400 Bad Request se já cancelada, ou 404 Not Found se o id não existir.
      */
     @PatchMapping(path = "/cancelar/{id}")
-    public ResponseEntity<Void> cancelarVenda(@PathVariable("id") Long id) {
+    public ResponseEntity<Void> cancelarVenda(
+            @PathVariable("id") @Positive(message = "O ID da venda deve ser um número positivo.") Long id) {
         log.info("Requisição recebida para cancelar a venda ID: {}", id);
         vendaService.cancelarVenda(id);
         return ResponseEntity.status(HttpStatus.NO_CONTENT).build();

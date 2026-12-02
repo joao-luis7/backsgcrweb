@@ -1,24 +1,20 @@
-/*
- * Click nbfs://nbhost/SystemFileSystem/Templates/Licenses/license-default.txt to change this license
- * Click nbfs://nbhost/SystemFileSystem/Templates/Classes/Class.java to edit this template
- */
 package br.com.ifba.prg03projetosgcr.venda.service;
 
 import br.com.ifba.prg03projetosgcr.cliente.entity.Cliente;
 import br.com.ifba.prg03projetosgcr.cliente.service.ClienteService;
-import br.com.ifba.prg03projetosgcr.produto.entity.Produto;
-import br.com.ifba.prg03projetosgcr.produto.service.ProdutoService;
-import br.com.ifba.prg03projetosgcr.pagamento.entity.FormaPagamento;
-import br.com.ifba.prg03projetosgcr.venda.entity.ItemVenda;
-import br.com.ifba.prg03projetosgcr.venda.entity.enums.StatusVenda;
-import br.com.ifba.prg03projetosgcr.venda.entity.Venda;
-import br.com.ifba.prg03projetosgcr.venda.repository.VendaRepository;
 import br.com.ifba.prg03projetosgcr.infrastructure.exception.RecursoNaoEncontradoException;
 import br.com.ifba.prg03projetosgcr.infrastructure.exception.RegraNegocioException;
+import br.com.ifba.prg03projetosgcr.pagamento.entity.FormaPagamento;
+import br.com.ifba.prg03projetosgcr.produto.entity.Produto;
+import br.com.ifba.prg03projetosgcr.produto.service.ProdutoService;
 import br.com.ifba.prg03projetosgcr.util.ValidatorUtil;
+import br.com.ifba.prg03projetosgcr.venda.entity.ItemVenda;
+import br.com.ifba.prg03projetosgcr.venda.entity.Venda;
+import br.com.ifba.prg03projetosgcr.venda.entity.enums.StatusVenda;
+import br.com.ifba.prg03projetosgcr.venda.repository.VendaRepository;
 import java.time.LocalDate;
-
 import java.time.LocalDateTime;
+import java.util.Arrays;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -26,19 +22,20 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
+ * Implementação do processamento transacional de vendas, baixa/estorno de estoque e controle de fiado.
  *
- * @author joaol
+ * @author João Luis
  */
 @Slf4j
 @Service
 @RequiredArgsConstructor
-public class VendaServiceImpl implements VendaService{
-    
+public class VendaServiceImpl implements VendaService {
+
     private final VendaRepository vendaRepository;
     private final ProdutoService produtoService;
     private final ClienteService clienteService;
     private final ValidatorUtil validatorUtil;
-    
+
     @Override
     @Transactional(rollbackFor = Exception.class)
     public Venda realizarVenda(Venda venda) {
@@ -121,65 +118,55 @@ public class VendaServiceImpl implements VendaService{
         log.info("Venda processada com sucesso. Salvando no banco de dados. Total: R$ {}", totalVenda);
         return vendaRepository.save(venda);
     }
-    
+
     @Override
     @Transactional(readOnly = true)
     public List<Venda> findAll() {
         log.debug("Executando consulta geral de vendas cadastradas.");
         return vendaRepository.findAll();
     }
-    
+
     @Override
-    @Transactional // Garante que, se der erro no meio, o banco desfaz tudo (Rollback)
-    public void cancelarVenda(Long id){
-        log.info("Iniciando requisição de cancelamento para a venda ID: {}", id); 
-        //Busca a venda no banco com cliente, itens e produtos carregados
+    @Transactional(rollbackFor = Exception.class)
+    public void cancelarVenda(Long id) {
+        log.info("Iniciando requisição de cancelamento para a venda ID: {}", id);
         Venda venda = vendaRepository.findByIdComItens(id)
                 .orElseThrow(() -> {
-                    log.warn("Cancelamento cancelado: Venda ID {} inexistente no sistema.", id); 
+                    log.warn("Cancelamento abortado: Venda ID {} inexistente no sistema.", id);
                     return new RecursoNaoEncontradoException("Venda não encontrada no sistema.");
-                        });
+                });
 
-        //Proteção: Verifica se já foi cancelada antes
         if (venda.getStatusVenda() == StatusVenda.CANCELADA) {
-            log.warn("Cancelamento rejeitado: Venda ID {} já está no status CANCELADA.", id); 
+            log.warn("Cancelamento rejeitado: Venda ID {} já está no status CANCELADA.", id);
             throw new RegraNegocioException("Esta venda já consta como CANCELADA!");
         }
 
-        // Se foi vendido fiado, precisamos devolver o limite/diminuir a dívida do cliente
         if (venda.getFormaPagamento() == FormaPagamento.FIADO && venda.getCliente() != null) {
             Cliente cliente = venda.getCliente();
             double saldoAnterior = cliente.getSaldoDevedor();
-            double novoSaldo = cliente.getSaldoDevedor() - venda.getValorTotal();
-            
-            // Garante que o saldo não fique negativo por algum erro de arredondamento
-            cliente.setSaldoDevedor(Math.max(novoSaldo, 0.0)); 
+            double novoSaldo = Math.max(saldoAnterior - venda.getValorTotal(), 0.0);
+
+            clienteService.atualizarSaldo(cliente.getId(), novoSaldo);
             log.debug("Estorno de FIADO efetuado no cliente ID {}. Saldo devedor reduzido de R$ {} para R$ {}",
-                    cliente.getId(), saldoAnterior, cliente.getSaldoDevedor());
-            
+                    cliente.getId(), saldoAnterior, novoSaldo);
         }
-        
+
         for (ItemVenda item : venda.getItens()) {
-            
-            // Pega o produto daquele item
             Produto produto = item.getProduto();
-            
-            // Soma a quantidade cancelada de volta ao estoque
             int estoqueAtual = produto.getQuantidadeEstoque();
             int quantidadeDevolvida = item.getQuantidade();
-            
-            produto.setQuantidadeEstoque(estoqueAtual + quantidadeDevolvida); // Ajuste o nome do 'set' se necessário
+
+            produto.setQuantidadeEstoque(estoqueAtual + quantidadeDevolvida);
             log.debug("Estorno de estoque realizado. Produto: '{}', Quantidade devolvida: {}, Novo estoque: {}",
-                    produto.getNome(), quantidadeDevolvida, produto.getQuantidadeEstoque()); 
-            // Salva o produto atualizado no banco
+                    produto.getNome(), quantidadeDevolvida, produto.getQuantidadeEstoque());
             produtoService.update(produto);
         }
-        
+
         venda.setStatusVenda(StatusVenda.CANCELADA);
-        log.info("Cancelamento concluído com sucesso para a venda ID: {}.", id); 
         vendaRepository.save(venda);
+        log.info("Cancelamento concluído com sucesso para a venda ID: {}.", id);
     }
-    
+
     @Override
     @Transactional(readOnly = true)
     public Venda findByIdComItens(Long id) {
@@ -190,20 +177,19 @@ public class VendaServiceImpl implements VendaService{
                     return new RecursoNaoEncontradoException("Venda não encontrada!");
                 });
     }
-    
+
     @Override
     @Transactional(readOnly = true)
     public Double calcularFaturamentoDoDia() {
         log.debug("Calculando faturamento diário");
         LocalDateTime inicio = LocalDate.now().atStartOfDay();
         LocalDateTime fim = LocalDate.now().plusDays(1).atStartOfDay();
-        
-        // Cria a lista com os status que devem entrar no cálculo
-        List<StatusVenda> statusValidos = java.util.Arrays.asList(
+
+        List<StatusVenda> statusValidos = Arrays.asList(
                 StatusVenda.ABERTA,
                 StatusVenda.FINALIZADA
         );
-        
+
         Double faturamento = vendaRepository.calcularFaturamentoDoDia(inicio, fim, statusValidos);
         return faturamento != null ? faturamento : 0.0;
     }
@@ -214,12 +200,12 @@ public class VendaServiceImpl implements VendaService{
         log.debug("Contando a quantidade de vendas do dia");
         LocalDateTime inicio = LocalDate.now().atStartOfDay();
         LocalDateTime fim = LocalDate.now().plusDays(1).atStartOfDay();
-        
-        List<StatusVenda> statusValidos = java.util.Arrays.asList(
+
+        List<StatusVenda> statusValidos = Arrays.asList(
                 StatusVenda.ABERTA,
                 StatusVenda.FINALIZADA
         );
-        
+
         Long quantidade = vendaRepository.contarVendasDoDia(inicio, fim, statusValidos);
         return quantidade != null ? quantidade : 0L;
     }

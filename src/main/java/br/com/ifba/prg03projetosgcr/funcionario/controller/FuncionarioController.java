@@ -8,12 +8,14 @@ import br.com.ifba.prg03projetosgcr.funcionario.entity.Funcionario;
 import br.com.ifba.prg03projetosgcr.funcionario.service.FuncionarioService;
 import br.com.ifba.prg03projetosgcr.infrastructure.mapper.ObjectMapperUtil;
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.Positive;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
+import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -25,11 +27,12 @@ import org.springframework.web.bind.annotation.RestController;
 
 /**
  * Controller REST do módulo de funcionários.
- * Recebe e devolve DTOs para garantir que credenciais não trafeguem em URLs
+ * Recebe e devolve DTOs validados na borda HTTP para garantir que credenciais não trafeguem em URLs
  * e que o campo senha jamais seja serializado nas respostas JSON (SEC-04).
  *
  * @author João Luis
  */
+@Validated
 @RestController
 @RequestMapping(path = "/funcionarios")
 @RequiredArgsConstructor
@@ -108,11 +111,12 @@ public class FuncionarioController {
      * @apiNote Endpoint criado desde a versão 1.0.0
      *
      * Busca um funcionário pelo seu identificador único.
-     * @param id identificador do funcionário
+     * @param id identificador positivo do funcionário
      * @return 200 OK com os dados públicos do funcionário (sem senha), ou 404 Not Found se não existir.
      */
     @GetMapping(path = "/findbyid/{id}", produces = MediaType.APPLICATION_JSON_VALUE)
-    public ResponseEntity<FuncionarioResponseDTO> findById(@PathVariable("id") Long id) {
+    public ResponseEntity<FuncionarioResponseDTO> findById(
+            @PathVariable("id") @Positive(message = "O ID do funcionário deve ser um número positivo.") Long id) {
         log.debug("Requisição para buscar funcionário pelo ID {} recebida no controller.", id);
         Funcionario funcionario = funcionarioService.findById(id);
         return ResponseEntity.ok(FuncionarioResponseDTO.fromEntity(funcionario));
@@ -124,15 +128,16 @@ public class FuncionarioController {
      *
      * Atualiza os dados cadastrais de um funcionário existente. O id vem exclusivamente da URL.
      * Se senha ou ativo não forem informados, os valores atuais do registro são preservados.
-     * @param id identificador do funcionário vindo da URL
+     * @param id identificador positivo do funcionário vindo da URL
      * @param dto novos dados cadastrais do funcionário
      * @return 200 OK com os dados públicos atualizados (sem senha), 400 se inválido ou 404 se inexistente.
      */
     @PutMapping(path = "/update/{id}",
             consumes = MediaType.APPLICATION_JSON_VALUE,
             produces = MediaType.APPLICATION_JSON_VALUE)
-    public ResponseEntity<FuncionarioResponseDTO> update(@PathVariable("id") Long id,
-                                                         @Valid @RequestBody FuncionarioUpdateRequestDTO dto) {
+    public ResponseEntity<FuncionarioResponseDTO> update(
+            @PathVariable("id") @Positive(message = "O ID do funcionário deve ser um número positivo.") Long id,
+            @Valid @RequestBody FuncionarioUpdateRequestDTO dto) {
         log.info("Requisição para atualizar funcionário ID: {}", id);
 
         Funcionario existente = funcionarioService.findById(id);
@@ -155,11 +160,12 @@ public class FuncionarioController {
      * @apiNote Endpoint criado desde a versão 1.0.0
      *
      * Inativa logicamente um funcionário (ativo = false), preservando o histórico operacional (DOM-05).
-     * @param id identificador do funcionário vindo da URL
+     * @param id identificador positivo do funcionário vindo da URL
      * @return 204 No Content em caso de sucesso, ou 404 Not Found se o id não existir.
      */
     @DeleteMapping(path = "/delete/{id}")
-    public ResponseEntity<Void> delete(@PathVariable("id") Long id) {
+    public ResponseEntity<Void> delete(
+            @PathVariable("id") @Positive(message = "O ID do funcionário deve ser um número positivo.") Long id) {
         log.info("Requisição para inativar funcionário ID: {}", id);
         funcionarioService.delete(id);
         return ResponseEntity.status(HttpStatus.NO_CONTENT).build();

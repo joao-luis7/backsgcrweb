@@ -3,25 +3,28 @@ package br.com.ifba.prg03projetosgcr.funcionario.dto;
 import br.com.ifba.prg03projetosgcr.funcionario.entity.enums.PerfilAcesso;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 
 /**
  * DTO de entrada para atualização cadastral de funcionários.
  * Não expõe o campo id (recebido pela URL) e torna senha/ativo opcionais:
- * quando omitidos ou em branco, os valores atuais da entidade são preservados.
+ * quando senha é nula ou vazia (""), a senha atual é preservada; quando informada,
+ * deve conter entre 4 e 100 caracteres não brancos.
  *
  * @author João Luis
  */
 public record FuncionarioUpdateRequestDTO(
         @NotBlank(message = "O nome do funcionário é obrigatório.")
-        @Size(max = 120, message = "O nome do funcionário deve ter no máximo 120 caracteres.")
+        @Size(min = 2, max = 120, message = "O nome do funcionário deve ter entre 2 e 120 caracteres.")
         String nome,
 
         @NotBlank(message = "O username do funcionário é obrigatório.")
-        @Size(max = 60, message = "O username do funcionário deve ter no máximo 60 caracteres.")
+        @Size(min = 3, max = 60, message = "O username do funcionário deve ter entre 3 e 60 caracteres.")
+        @Pattern(regexp = "^\\S+$", message = "O username não pode conter espaços em branco.")
         String username,
 
-        @Size(max = 100, message = "A senha deve ter no máximo 100 caracteres.")
+        @Pattern(regexp = "^$|^(?=.*\\S).{4,100}$", message = "Quando informada, a senha deve ter entre 4 e 100 caracteres.")
         String senha,
 
         @NotNull(message = "O perfil de acesso do funcionário é obrigatório.")

@@ -3,6 +3,7 @@ package br.com.ifba.prg03projetosgcr.funcionario.dto;
 import br.com.ifba.prg03projetosgcr.funcionario.entity.enums.PerfilAcesso;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 
 /**
@@ -13,11 +14,12 @@ import jakarta.validation.constraints.Size;
  */
 public record FuncionarioRequestDTO(
         @NotBlank(message = "O nome do funcionário é obrigatório.")
-        @Size(max = 120, message = "O nome do funcionário deve ter no máximo 120 caracteres.")
+        @Size(min = 2, max = 120, message = "O nome do funcionário deve ter entre 2 e 120 caracteres.")
         String nome,
 
         @NotBlank(message = "O username do funcionário é obrigatório.")
-        @Size(max = 60, message = "O username do funcionário deve ter no máximo 60 caracteres.")
+        @Size(min = 3, max = 60, message = "O username do funcionário deve ter entre 3 e 60 caracteres.")
+        @Pattern(regexp = "^\\S+$", message = "O username não pode conter espaços em branco.")
         String username,
 
         @NotBlank(message = "A senha do funcionário é obrigatória.")

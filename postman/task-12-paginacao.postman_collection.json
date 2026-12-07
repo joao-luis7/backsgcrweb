@@ -1,0 +1,248 @@
+{
+  "info": {
+    "name": "SGCR - Task 12 - Paginação Spring Data nos Endpoints findall",
+    "description": "Validação ponta a ponta da Entrega 1: paginação nativa (page, size, sort e página vazia) em /clientes/findall, /produtos/findall, /vendas/findall e /pagamentos/findall.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:8080",
+      "type": "string"
+    }
+  ],
+  "item": [
+    {
+      "name": "1. Clientes — Paginação (?page=0&size=3) apenas ativos (200)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status é 200 OK', function () {",
+              "    pm.response.to.have.status(200);",
+              "});",
+              "pm.test('Estrutura Page respeita size=3, number=0 e apenas clientes ativos', function () {",
+              "    const json = pm.response.json();",
+              "    pm.expect(json.content).to.be.an('array');",
+              "    pm.expect(json.content.length).to.be.at.most(3);",
+              "    pm.expect(json.size).to.eql(3);",
+              "    pm.expect(json.number).to.eql(0);",
+              "    pm.expect(json.totalElements).to.be.a('number');",
+              "    pm.expect(json.totalPages).to.be.a('number');",
+              "    json.content.forEach(c => pm.expect(c.ativo).to.eql(true));",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/clientes/findall?page=0&size=3",
+          "host": ["{{baseUrl}}"],
+          "path": ["clientes", "findall"],
+          "query": [
+            { "key": "page", "value": "0" },
+            { "key": "size", "value": "3" }
+          ]
+        }
+      }
+    },
+    {
+      "name": "2. Produtos — Paginação (?page=0&size=3) com categoria sem erro LAZY (200)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status é 200 OK', function () {",
+              "    pm.response.to.have.status(200);",
+              "});",
+              "pm.test('Estrutura Page respeita size=3 e number=0 em produtos', function () {",
+              "    const json = pm.response.json();",
+              "    pm.expect(json.content).to.be.an('array');",
+              "    pm.expect(json.content.length).to.be.at.most(3);",
+              "    pm.expect(json.size).to.eql(3);",
+              "    pm.expect(json.number).to.eql(0);",
+              "    pm.expect(json.totalElements).to.be.a('number');",
+              "    pm.expect(json.totalPages).to.be.a('number');",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/produtos/findall?page=0&size=3",
+          "host": ["{{baseUrl}}"],
+          "path": ["produtos", "findall"],
+          "query": [
+            { "key": "page", "value": "0" },
+            { "key": "size", "value": "3" }
+          ]
+        }
+      }
+    },
+    {
+      "name": "3. Produtos — Paginação com Ordenação (?page=0&size=2&sort=id,desc) (200)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status é 200 OK', function () {",
+              "    pm.response.to.have.status(200);",
+              "});",
+              "pm.test('Respeita size=2 e ordenação decrescente por id', function () {",
+              "    const json = pm.response.json();",
+              "    pm.expect(json.content).to.be.an('array');",
+              "    pm.expect(json.content.length).to.be.at.most(2);",
+              "    pm.expect(json.size).to.eql(2);",
+              "    if (json.content.length === 2) {",
+              "        pm.expect(json.content[0].id).to.be.above(json.content[1].id);",
+              "    }",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/produtos/findall?page=0&size=2&sort=id,desc",
+          "host": ["{{baseUrl}}"],
+          "path": ["produtos", "findall"],
+          "query": [
+            { "key": "page", "value": "0" },
+            { "key": "size", "value": "2" },
+            { "key": "sort", "value": "id,desc" }
+          ]
+        }
+      }
+    },
+    {
+      "name": "4. Vendas — Paginação (?page=0&size=3) com cliente e itens resumidos (200)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status é 200 OK', function () {",
+              "    pm.response.to.have.status(200);",
+              "});",
+              "pm.test('Estrutura Page respeita size=3 e traz cliente sem carregar itens lazy', function () {",
+              "    const json = pm.response.json();",
+              "    pm.expect(json.content).to.be.an('array');",
+              "    pm.expect(json.content.length).to.be.at.most(3);",
+              "    pm.expect(json.size).to.eql(3);",
+              "    pm.expect(json.number).to.eql(0);",
+              "    json.content.forEach(v => {",
+              "        pm.expect(v).to.have.property('clienteNome');",
+              "        pm.expect(v.itens).to.be.an('array').that.is.empty;",
+              "    });",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/vendas/findall?page=0&size=3",
+          "host": ["{{baseUrl}}"],
+          "path": ["vendas", "findall"],
+          "query": [
+            { "key": "page", "value": "0" },
+            { "key": "size", "value": "3" }
+          ]
+        }
+      }
+    },
+    {
+      "name": "5. Pagamentos — Paginação (?page=0&size=3) com cliente carregado (200)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status é 200 OK', function () {",
+              "    pm.response.to.have.status(200);",
+              "});",
+              "pm.test('Estrutura Page respeita size=3 e traz cliente sem erro LAZY', function () {",
+              "    const json = pm.response.json();",
+              "    pm.expect(json.content).to.be.an('array');",
+              "    pm.expect(json.content.length).to.be.at.most(3);",
+              "    pm.expect(json.size).to.eql(3);",
+              "    pm.expect(json.number).to.eql(0);",
+              "    json.content.forEach(p => {",
+              "        pm.expect(p).to.have.property('clienteNome');",
+              "        pm.expect(p).to.have.property('clienteSaldoDevedorAtual');",
+              "    });",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/pagamentos/findall?page=0&size=3",
+          "host": ["{{baseUrl}}"],
+          "path": ["pagamentos", "findall"],
+          "query": [
+            { "key": "page", "value": "0" },
+            { "key": "size", "value": "3" }
+          ]
+        }
+      }
+    },
+    {
+      "name": "6. Produtos — Página Além do Limite (?page=9999&size=3) retorna content vazio (200)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status é 200 OK', function () {",
+              "    pm.response.to.have.status(200);",
+              "});",
+              "pm.test('Retorna página vazia coerente sem erro', function () {",
+              "    const json = pm.response.json();",
+              "    pm.expect(json.content).to.be.an('array').that.is.empty;",
+              "    pm.expect(json.empty).to.eql(true);",
+              "    pm.expect(json.number).to.eql(9999);",
+              "    pm.expect(json.size).to.eql(3);",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/produtos/findall?page=9999&size=3",
+          "host": ["{{baseUrl}}"],
+          "path": ["produtos", "findall"],
+          "query": [
+            { "key": "page", "value": "9999" },
+            { "key": "size", "value": "3" }
+          ]
+        }
+      }
+    }
+  ]
+}

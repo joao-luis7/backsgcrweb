@@ -167,9 +167,13 @@
               "    pm.response.to.have.status(200);",
               "});",
               "const json = pm.response.json();",
-              "pm.test('Lista contém apenas clientes ativos', function () {",
-              "    pm.expect(json).to.be.an('array').that.is.not.empty;",
-              "    json.forEach(item => pm.expect(item.ativo).to.eql(true));",
+              "pm.test('Página contém apenas clientes ativos e metadados de paginação', function () {",
+              "    pm.expect(json.content).to.be.an('array').that.is.not.empty;",
+              "    json.content.forEach(item => pm.expect(item.ativo).to.eql(true));",
+              "    pm.expect(json).to.have.property('totalElements');",
+              "    pm.expect(json).to.have.property('totalPages');",
+              "    pm.expect(json).to.have.property('size');",
+              "    pm.expect(json).to.have.property('number');",
               "});"
             ]
           }

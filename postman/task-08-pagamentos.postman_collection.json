@@ -261,8 +261,13 @@
               "pm.test('Status é 200 OK', function () {",
               "    pm.response.to.have.status(200);",
               "});",
-              "pm.test('Retorna array não vazio de pagamentos', function () {",
-              "    pm.expect(pm.response.json()).to.be.an('array').that.is.not.empty;",
+              "pm.test('Retorna página não vazia de pagamentos com metadados', function () {",
+              "    const json = pm.response.json();",
+              "    pm.expect(json.content).to.be.an('array').that.is.not.empty;",
+              "    pm.expect(json).to.have.property('totalElements');",
+              "    pm.expect(json).to.have.property('totalPages');",
+              "    pm.expect(json).to.have.property('size');",
+              "    pm.expect(json).to.have.property('number');",
               "});"
             ]
           }

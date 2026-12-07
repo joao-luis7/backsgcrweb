@@ -6,15 +6,19 @@ package br.com.ifba.prg03projetosgcr.pagamento.service;
 
 import br.com.ifba.prg03projetosgcr.pagamento.entity.Pagamento;
 import java.util.List;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+
 /**
+ * Contrato de regras de negócio para o módulo de pagamentos.
  *
- * @author joaol
+ * @author João Luis
  */
 public interface PagamentoService {
     
     Pagamento registrarPagamento(Pagamento pagamento);
     
-    List<Pagamento> findAll();
+    Page<Pagamento> findAll(Pageable pageable);
     
     Pagamento findById(Long id);
     

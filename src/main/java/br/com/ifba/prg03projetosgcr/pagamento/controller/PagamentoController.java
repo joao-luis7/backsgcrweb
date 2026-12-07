@@ -14,6 +14,8 @@ import jakarta.validation.constraints.Positive;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
@@ -68,16 +70,17 @@ public class PagamentoController {
 
     /**
      * @author João Luis
-     * @apiNote Endpoint criado desde a versão 1.0.0
+     * @apiNote Endpoint criado desde a versão 1.0.0 e evoluído com paginação nativa Spring Data.
      *
-     * Lista todos os pagamentos registrados com os dados do cliente.
-     * @return 200 OK com a lista de pagamentos.
+     * Lista todos os pagamentos registrados de forma paginada com os dados do cliente.
+     * @param pageable parâmetros de paginação e ordenação (page, size, sort)
+     * @return 200 OK com a página de pagamentos convertidos para PagamentoResponseDTO.
      */
     @GetMapping(path = "/findall", produces = MediaType.APPLICATION_JSON_VALUE)
-    public ResponseEntity<List<PagamentoResponseDTO>> findAll() {
-        log.debug("Requisição para listar todos os pagamentos recebida no controller");
+    public ResponseEntity<Page<PagamentoResponseDTO>> findAll(Pageable pageable) {
+        log.debug("Requisição para listar pagamentos paginados recebida no controller: {}", pageable);
         return ResponseEntity.status(HttpStatus.OK)
-                .body(PagamentoResponseDTO.fromEntities(pagamentoService.findAll()));
+                .body(pagamentoService.findAll(pageable).map(PagamentoResponseDTO::fromEntity));
     }
 
     /**

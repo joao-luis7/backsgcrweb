@@ -6,22 +6,31 @@ package br.com.ifba.prg03projetosgcr.pagamento.repository;
 
 import br.com.ifba.prg03projetosgcr.pagamento.entity.Pagamento;
 import java.time.LocalDateTime;
-import org.springframework.data.jpa.repository.JpaRepository;
-import org.springframework.stereotype.Repository;
 import java.util.List;
 import java.util.Optional;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.EntityGraph;
+import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
+import org.springframework.stereotype.Repository;
+
 /**
+ * Repositório Spring Data JPA para a entidade Pagamento.
  *
- * @author joaol
+ * @author João Luis
  */
 @Repository
-public interface PagamentoRepository extends JpaRepository<Pagamento, Long>{
+public interface PagamentoRepository extends JpaRepository<Pagamento, Long> {
+
     @Override
     @EntityGraph(attributePaths = "cliente")
     List<Pagamento> findAll();
+
+    @Override
+    @EntityGraph(attributePaths = "cliente")
+    Page<Pagamento> findAll(Pageable pageable);
     
     //@EntityGraph resolve a query em um único JOIN antecipado com Cliente
     @EntityGraph(attributePaths = "cliente")

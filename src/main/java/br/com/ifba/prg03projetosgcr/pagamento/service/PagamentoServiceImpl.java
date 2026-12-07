@@ -13,6 +13,8 @@ import java.time.LocalDateTime;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -82,9 +84,10 @@ public class PagamentoServiceImpl implements PagamentoService {
 
     @Override
     @Transactional(readOnly = true)
-    public List<Pagamento> findAll() {
-        log.debug("Buscando todos os pagamentos registrados");
-        return pagamentoRepository.findAll();
+    public Page<Pagamento> findAll(Pageable pageable) {
+        log.debug("Buscando pagamentos paginados: página {}, tamanho {}",
+                pageable.getPageNumber(), pageable.getPageSize());
+        return pagamentoRepository.findAll(pageable);
     }
 
     @Override

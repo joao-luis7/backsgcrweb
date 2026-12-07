@@ -7,17 +7,20 @@ package br.com.ifba.prg03projetosgcr.venda.repository;
 import br.com.ifba.prg03projetosgcr.venda.entity.enums.StatusVenda;
 import br.com.ifba.prg03projetosgcr.venda.entity.Venda;
 import java.time.LocalDateTime;
-import org.springframework.data.jpa.repository.JpaRepository;
-import org.springframework.stereotype.Repository;
-
 import java.util.List;
 import java.util.Optional;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.EntityGraph;
+import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
+import org.springframework.stereotype.Repository;
+
 /**
+ * Repositório Spring Data JPA para a entidade Venda.
  *
- * @author joaol
+ * @author João Luis
  */
 @Repository
 public interface VendaRepository extends JpaRepository<Venda, Long> {
@@ -25,6 +28,10 @@ public interface VendaRepository extends JpaRepository<Venda, Long> {
     @Override
     @EntityGraph(attributePaths = "cliente")
     List<Venda> findAll();
+
+    @Override
+    @EntityGraph(attributePaths = "cliente")
+    Page<Venda> findAll(Pageable pageable);
     
     // Otimizado para que a listagem de vendas na view já tenha os nomes dos clientes carregados
     @EntityGraph(attributePaths = "cliente")

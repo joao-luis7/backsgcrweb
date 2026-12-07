@@ -5,15 +5,17 @@
 package br.com.ifba.prg03projetosgcr.venda.service;
 
 import br.com.ifba.prg03projetosgcr.venda.entity.Venda;
-import java.util.List;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 
 /**
+ * Contrato de regras de negócio para o módulo de vendas.
  *
- * @author joaol
+ * @author João Luis
  */
 public interface VendaService {
     Venda realizarVenda(Venda venda);
-    List<Venda> findAll();
+    Page<Venda> findAll(Pageable pageable);
     void cancelarVenda(Long id);
     Venda findByIdComItens(Long id);
     Double calcularFaturamentoDoDia();

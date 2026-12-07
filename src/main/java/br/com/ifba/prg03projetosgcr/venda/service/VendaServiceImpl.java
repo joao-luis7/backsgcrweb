@@ -18,6 +18,8 @@ import java.util.Arrays;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -121,9 +123,10 @@ public class VendaServiceImpl implements VendaService {
 
     @Override
     @Transactional(readOnly = true)
-    public List<Venda> findAll() {
-        log.debug("Executando consulta geral de vendas cadastradas.");
-        return vendaRepository.findAll();
+    public Page<Venda> findAll(Pageable pageable) {
+        log.debug("Executando consulta paginada de vendas: página {}, tamanho {}",
+                pageable.getPageNumber(), pageable.getPageSize());
+        return vendaRepository.findAll(pageable);
     }
 
     @Override

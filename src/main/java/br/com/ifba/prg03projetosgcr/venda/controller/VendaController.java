@@ -7,9 +7,10 @@ import br.com.ifba.prg03projetosgcr.venda.mapper.VendaMapper;
 import br.com.ifba.prg03projetosgcr.venda.service.VendaService;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Positive;
-import java.util.List;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
@@ -60,15 +61,17 @@ public class VendaController {
 
     /**
      * @author João Luis
-     * @apiNote Endpoint criado desde a versão 1.0.0
+     * @apiNote Endpoint criado desde a versão 1.0.0 e evoluído com paginação nativa Spring Data.
      *
-     * Lista todas as vendas cadastradas com os dados resumidos do cliente.
-     * @return 200 OK com a lista de vendas.
+     * Lista as vendas cadastradas de forma paginada com os dados resumidos do cliente.
+     * @param pageable parâmetros de paginação e ordenação (page, size, sort)
+     * @return 200 OK com a página de vendas convertidas para VendaResponseDTO.
      */
     @GetMapping(path = "/findall", produces = MediaType.APPLICATION_JSON_VALUE)
-    public ResponseEntity<List<VendaResponseDTO>> findAll() {
-        log.debug("Requisição recebida para buscar todas as vendas");
-        return ResponseEntity.status(HttpStatus.OK).body(vendaMapper.toResponseList(vendaService.findAll()));
+    public ResponseEntity<Page<VendaResponseDTO>> findAll(Pageable pageable) {
+        log.debug("Requisição recebida para buscar vendas paginadas: {}", pageable);
+        return ResponseEntity.status(HttpStatus.OK)
+                .body(vendaService.findAll(pageable).map(VendaResponseDTO::fromEntity));
     }
 
     /**

@@ -8,6 +8,8 @@ import br.com.ifba.prg03projetosgcr.util.ValidatorUtil;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -64,8 +66,10 @@ public class ProdutoServiceImpl implements ProdutoService {
 
     @Override
     @Transactional(readOnly = true)
-    public List<Produto> findAll() {
-        return produtoRepository.findAll();
+    public Page<Produto> findAll(Pageable pageable) {
+        log.debug("Buscando produtos paginados: página {}, tamanho {}",
+                pageable.getPageNumber(), pageable.getPageSize());
+        return produtoRepository.findAll(pageable);
     }
 
     @Override
@@ -79,7 +83,7 @@ public class ProdutoServiceImpl implements ProdutoService {
     @Transactional(readOnly = true)
     public List<Produto> findByNome(String nome) {
         if (nome == null || nome.trim().isEmpty()) {
-            return findAll();
+            return produtoRepository.findAll();
         }
         return produtoRepository.findByNomeContainingIgnoreCase(nome);
     }

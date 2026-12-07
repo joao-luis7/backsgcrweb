@@ -6,15 +6,19 @@ package br.com.ifba.prg03projetosgcr.produto.service;
 
 import br.com.ifba.prg03projetosgcr.produto.entity.Produto;
 import java.util.List;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+
 /**
+ * Contrato de regras de negócio do módulo de produtos.
  *
- * @author joaol
+ * @author João Luis
  */
 public interface ProdutoService {
     Produto save(Produto produto);
     Produto update(Produto produto);
     void delete(Long id);
-    List<Produto> findAll();
+    Page<Produto> findAll(Pageable pageable);
     Produto findById(Long id);
     List<Produto> findByNome(String nome);
     List<Produto> findAllAtivos();

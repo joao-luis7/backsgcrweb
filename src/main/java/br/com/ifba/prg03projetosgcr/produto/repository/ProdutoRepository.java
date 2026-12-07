@@ -5,18 +5,21 @@
 package br.com.ifba.prg03projetosgcr.produto.repository;
 
 import br.com.ifba.prg03projetosgcr.produto.entity.Produto;
+import java.util.List;
+import java.util.Optional;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.stereotype.Repository;
 
-import java.util.List;
-import java.util.Optional;
-import org.springframework.data.jpa.repository.EntityGraph;
 /**
+ * Repositório Spring Data JPA para a entidade Produto.
  *
- * @author joaol
+ * @author João Luis
  */
 @Repository
-public interface ProdutoRepository extends JpaRepository<Produto, Long>{
+public interface ProdutoRepository extends JpaRepository<Produto, Long> {
 
         @Override
         @EntityGraph(attributePaths = {"categoria"})
@@ -34,6 +37,10 @@ public interface ProdutoRepository extends JpaRepository<Produto, Long>{
         @Override
         @EntityGraph(attributePaths = {"categoria"})
         List<Produto> findAll();
+
+        @Override
+        @EntityGraph(attributePaths = {"categoria"})
+        Page<Produto> findAll(Pageable pageable);
         
         @EntityGraph(attributePaths = {"categoria"})
         List<Produto> findByQuantidadeEstoqueLessThanEqualAndAtivoTrue(int estoqueMinimo);

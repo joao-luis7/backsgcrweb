@@ -12,6 +12,8 @@ import jakarta.validation.constraints.Positive;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
@@ -112,16 +114,17 @@ public class ProdutoController {
 
     /**
      * @author João Luis
-     * @apiNote Endpoint criado desde a versão 1.0.0
+     * @apiNote Endpoint criado desde a versão 1.0.0 e evoluído com paginação nativa Spring Data.
      *
-     * Lista todos os produtos cadastrados (ativos e inativos) com suas categorias.
-     * @return 200 OK com a lista de produtos.
+     * Lista todos os produtos cadastrados (ativos e inativos) de forma paginada com suas categorias.
+     * @param pageable parâmetros de paginação e ordenação (page, size, sort)
+     * @return 200 OK com a página de produtos convertidos para ProdutoResponseDTO.
      */
     @GetMapping(path = "/findall", produces = MediaType.APPLICATION_JSON_VALUE)
-    public ResponseEntity<List<ProdutoResponseDTO>> findAll() {
-        log.debug("Requisição recebida para buscar todos os produtos");
+    public ResponseEntity<Page<ProdutoResponseDTO>> findAll(Pageable pageable) {
+        log.debug("Requisição recebida para buscar produtos paginados: {}", pageable);
         return ResponseEntity.status(HttpStatus.OK)
-                .body(ProdutoResponseDTO.fromEntities(produtoService.findAll()));
+                .body(produtoService.findAll(pageable).map(ProdutoResponseDTO::fromEntity));
     }
 
     /**

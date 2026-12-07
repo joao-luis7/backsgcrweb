@@ -6,18 +6,21 @@ package br.com.ifba.prg03projetosgcr.cliente.service;
 
 import br.com.ifba.prg03projetosgcr.cliente.entity.Cliente;
 import java.util.List;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 
 /**
+ * Contrato de regras de negócio para a entidade Cliente.
  *
- * @author joaol
+ * @author João Luis
  */
 public interface ClienteService {
-    
+
     Cliente save(Cliente cliente);
-    
+
     List<Cliente> findByNome(String nome);
-    
-    List<Cliente> findAll();
+
+    Page<Cliente> findAll(Pageable pageable);
     
     Cliente findById(Long id);
 

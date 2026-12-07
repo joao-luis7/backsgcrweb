@@ -8,6 +8,8 @@ import br.com.ifba.prg03projetosgcr.util.ValidatorUtil;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -60,10 +62,12 @@ public class ClienteServiceImpl implements ClienteService {
 
     @Override
     @Transactional(readOnly = true)
-    public List<Cliente> findAll() {
-        log.debug("Buscando todos os clientes");
-        List<Cliente> clientes = clienteRepository.findByAtivoTrue();
-        log.debug("Encontrados {} clientes", clientes.size());
+    public Page<Cliente> findAll(Pageable pageable) {
+        log.debug("Buscando clientes ativos paginados: página {}, tamanho {}",
+                pageable.getPageNumber(), pageable.getPageSize());
+        Page<Cliente> clientes = clienteRepository.findByAtivoTrue(pageable);
+        log.debug("Encontrados {} clientes na página atual (total: {})",
+                clientes.getNumberOfElements(), clientes.getTotalElements());
         return clientes;
     }
 

@@ -11,6 +11,8 @@ import jakarta.validation.constraints.Positive;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
@@ -66,16 +68,17 @@ public class ClienteController {
 
     /**
      * @author João Luis
-     * @apiNote Endpoint criado desde a versão 1.0.0
+     * @apiNote Endpoint criado desde a versão 1.0.0 e evoluído com paginação nativa Spring Data.
      *
-     * Lista todos os clientes ativos com seus respectivos endereços.
-     * @return 200 OK com a lista de clientes ativos.
+     * Lista os clientes ativos de forma paginada com seus respectivos endereços.
+     * @param pageable parâmetros de paginação e ordenação (page, size, sort)
+     * @return 200 OK com a página de clientes ativos convertidos para ClienteResponseDTO.
      */
     @GetMapping(path = "/findall", produces = MediaType.APPLICATION_JSON_VALUE)
-    public ResponseEntity<List<ClienteResponseDTO>> findAll() {
-        log.debug("Requisição para listar todos os clientes recebida no controller");
+    public ResponseEntity<Page<ClienteResponseDTO>> findAll(Pageable pageable) {
+        log.debug("Requisição para listar clientes paginados recebida no controller: {}", pageable);
         return ResponseEntity.status(HttpStatus.OK)
-                .body(ClienteResponseDTO.fromEntities(clienteService.findAll()));
+                .body(clienteService.findAll(pageable).map(ClienteResponseDTO::fromEntity));
     }
 
     /**

@@ -93,4 +93,20 @@ class SecurityRbacWebTest {
         mockMvc.perform(get("/funcionarios/findall").with(user("admin").roles("ADMIN")))
                 .andExpect(status().isOk());
     }
+
+    @Test
+    void deveValidarAlterarSenhaComMinimum8CaracteresEPermitirCaixaEAdmin() throws Exception {
+        mockMvc.perform(patch("/funcionarios/alterar-senha")
+                        .with(user("caixa").roles("CAIXA"))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"senhaAtual\":\"1234\",\"novaSenha\":\"curta\"}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.status").value(400))
+                .andExpect(jsonPath("$.fieldErrors[0].field").value("novaSenha"));
+
+        mockMvc.perform(patch("/funcionarios/alterar-senha")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"senhaAtual\":\"1234\",\"novaSenha\":\"novaSenha123\"}"))
+                .andExpect(status().isUnauthorized());
+    }
 }

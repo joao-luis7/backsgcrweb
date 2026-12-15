@@ -186,6 +186,37 @@ public class FuncionarioServiceImpl implements FuncionarioService {
         log.info("Funcionário ID {} inativado com sucesso.", id);
     }
 
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public void alterarSenha(String usernameAutenticado, String senhaAtual, String novaSenha) {
+        log.info("Alterando senha para o funcionário autenticado: {}", usernameAutenticado);
+
+        validatorUtil.validateStringNotNullOrEmpty(usernameAutenticado, "username do funcionário");
+        validatorUtil.validateStringNotNullOrEmpty(senhaAtual, "senha atual");
+        validatorUtil.validateStringNotNullOrEmpty(novaSenha, "nova senha");
+
+        Funcionario funcionario = funcionarioRepository.findByUsername(usernameAutenticado)
+                .orElseThrow(() -> new AutenticacaoException("Credenciais inválidas. Verifique o usuário e a senha."));
+
+        if (!funcionario.isAtivo()) {
+            log.warn("Tentativa de alteração de senha por usuário inativo: {}", usernameAutenticado);
+            throw new AutenticacaoException("Usuário inativo. Entre em contato com a administração.");
+        }
+
+        if (!passwordEncoder.matches(senhaAtual, funcionario.getSenha())) {
+            log.warn("Alteração de senha rejeitada: senha atual incorreta para {}", usernameAutenticado);
+            throw new RegraNegocioException("Senha atual incorreta.");
+        }
+
+        if (passwordEncoder.matches(novaSenha, funcionario.getSenha())) {
+            throw new RegraNegocioException("A nova senha deve ser diferente da senha atual.");
+        }
+
+        funcionario.setSenha(passwordEncoder.encode(novaSenha));
+        funcionarioRepository.save(funcionario);
+        log.info("Senha alterada com sucesso para o usuário: {}", usernameAutenticado);
+    }
+
     private void validarFuncionario(Funcionario funcionario) {
         log.debug("Validando dados do funcionário: {}", funcionario.getUsername());
 

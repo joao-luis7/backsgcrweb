@@ -12,6 +12,7 @@ import br.com.ifba.prg03projetosgcr.funcionario.entity.Funcionario;
 import br.com.ifba.prg03projetosgcr.funcionario.entity.enums.PerfilAcesso;
 import br.com.ifba.prg03projetosgcr.funcionario.repository.FuncionarioRepository;
 import br.com.ifba.prg03projetosgcr.infrastructure.exception.AutenticacaoException;
+import br.com.ifba.prg03projetosgcr.infrastructure.exception.RegraNegocioException;
 import br.com.ifba.prg03projetosgcr.util.ValidatorUtil;
 import jakarta.persistence.EntityManager;
 import java.util.List;
@@ -111,6 +112,34 @@ class FuncionarioServiceSecurityTest {
         Funcionario atualizadoComNovaSenha = funcionarioService.update(comNovaSenhaTextoPlano);
         assertNotEquals("novaSenha99", atualizadoComNovaSenha.getSenha());
         assertTrue(passwordEncoder.matches("novaSenha99", atualizadoComNovaSenha.getSenha()));
+    }
+
+    @Test
+    void deveAlterarSenhaQuandoSenhaAtualConfereENovaSenhaEhValida() {
+        Funcionario ativo = criarFuncionario(1L, "caixa", passwordEncoder.encode("senhaAtual1"), PerfilAcesso.CAIXA, true);
+        when(funcionarioRepository.findByUsername("caixa")).thenReturn(Optional.of(ativo));
+
+        funcionarioService.alterarSenha("caixa", "senhaAtual1", "novaSenha123");
+
+        assertTrue(passwordEncoder.matches("novaSenha123", ativo.getSenha()));
+        verify(funcionarioRepository).save(ativo);
+    }
+
+    @Test
+    void deveRejeitarAlteracaoDeSenhaQuandoAtualIncorretaOuIgualOuUsuarioInativo() {
+        Funcionario ativo = criarFuncionario(1L, "caixa", passwordEncoder.encode("senhaAtual1"), PerfilAcesso.CAIXA, true);
+        when(funcionarioRepository.findByUsername("caixa")).thenReturn(Optional.of(ativo));
+
+        assertThrows(RegraNegocioException.class,
+                () -> funcionarioService.alterarSenha("caixa", "errada", "novaSenha123"));
+
+        assertThrows(RegraNegocioException.class,
+                () -> funcionarioService.alterarSenha("caixa", "senhaAtual1", "senhaAtual1"));
+
+        Funcionario inativo = criarFuncionario(2L, "inativo", passwordEncoder.encode("senhaAtual1"), PerfilAcesso.CAIXA, false);
+        when(funcionarioRepository.findByUsername("inativo")).thenReturn(Optional.of(inativo));
+        assertThrows(AutenticacaoException.class,
+                () -> funcionarioService.alterarSenha("inativo", "senhaAtual1", "novaSenha123"));
     }
 
     private Funcionario criarFuncionario(Long id, String username, String senha, PerfilAcesso perfil, boolean ativo) {

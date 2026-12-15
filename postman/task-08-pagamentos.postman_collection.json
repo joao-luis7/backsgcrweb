@@ -1,715 +1,919 @@
 {
-  "info": {
-    "name": "SGCR - Task 08 - Pagamentos",
-    "description": "Roteiro de testes REST do módulo Pagamento (/pagamentos).",
-    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
-  },
-  "variable": [
-    {
-      "key": "baseUrl",
-      "value": "http://localhost:8080",
-      "type": "string"
-    },
-    {
-      "key": "clientePagId",
-      "value": "1",
-      "type": "string"
-    },
-    {
-      "key": "produtoPagId",
-      "value": "1",
-      "type": "string"
-    },
-    {
-      "key": "vendaPagId",
-      "value": "1",
-      "type": "string"
-    },
-    {
-      "key": "pagamentoId",
-      "value": "1",
-      "type": "string"
-    }
-  ],
-  "item": [
-    {
-      "name": "0a. Setup — Criar Cliente para Pagamento (201)",
-      "event": [
-        {
-          "listen": "test",
-          "script": {
-            "type": "text/javascript",
-            "exec": [
-              "pm.test('Status é 201 Created', function () {",
-              "    pm.response.to.have.status(201);",
-              "});",
-              "const json = pm.response.json();",
-              "pm.test('Cliente criado com id', function () {",
-              "    pm.expect(json.id).to.be.a('number');",
-              "});",
-              "pm.collectionVariables.set('clientePagId', json.id);"
-            ]
-          }
-        }
-      ],
-      "request": {
-        "method": "POST",
-        "header": [
-          {
-            "key": "Content-Type",
-            "value": "application/json"
-          }
-        ],
-        "body": {
-          "mode": "raw",
-          "raw": "{\n  \"nome\": \"Cliente Teste Pagamento\",\n  \"telefone\": \"77998877665\"\n}",
-          "options": {
-            "raw": {
-              "language": "json"
-            }
-          }
-        },
-        "url": {
-          "raw": "{{baseUrl}}/clientes/save",
-          "host": ["{{baseUrl}}"],
-          "path": ["clientes", "save"]
-        }
-      }
-    },
-    {
-      "name": "0b. Setup — Criar Produto para Venda FIADO (201)",
-      "event": [
-        {
-          "listen": "test",
-          "script": {
-            "type": "text/javascript",
-            "exec": [
-              "pm.test('Status é 201 Created', function () {",
-              "    pm.response.to.have.status(201);",
-              "});",
-              "const json = pm.response.json();",
-              "pm.test('Produto criado com id', function () {",
-              "    pm.expect(json.id).to.be.a('number');",
-              "});",
-              "pm.collectionVariables.set('produtoPagId', json.id);"
-            ]
-          }
-        }
-      ],
-      "request": {
-        "method": "POST",
-        "header": [
-          {
-            "key": "Content-Type",
-            "value": "application/json"
-          }
-        ],
-        "body": {
-          "mode": "raw",
-          "raw": "{\n  \"nome\": \"Produto Teste Pagamento\",\n  \"descricao\": \"Item para gerar saldo devedor\",\n  \"precoUnidade\": 50.00,\n  \"precoCusto\": 25.00,\n  \"quantidadeEstoque\": 10\n}",
-          "options": {
-            "raw": {
-              "language": "json"
-            }
-          }
-        },
-        "url": {
-          "raw": "{{baseUrl}}/produtos/save",
-          "host": ["{{baseUrl}}"],
-          "path": ["produtos", "save"]
-        }
-      }
-    },
-    {
-      "name": "0c. Setup — Criar Venda FIADO de R$ 100,00 (201)",
-      "event": [
-        {
-          "listen": "test",
-          "script": {
-            "type": "text/javascript",
-            "exec": [
-              "pm.test('Status é 201 Created', function () {",
-              "    pm.response.to.have.status(201);",
-              "});",
-              "const json = pm.response.json();",
-              "pm.test('Venda FIADO criada no valor de 100', function () {",
-              "    pm.expect(json.id).to.be.a('number');",
-              "    pm.expect(json.valorTotal).to.eql(100);",
-              "});",
-              "pm.collectionVariables.set('vendaPagId', json.id);"
-            ]
-          }
-        }
-      ],
-      "request": {
-        "method": "POST",
-        "header": [
-          {
-            "key": "Content-Type",
-            "value": "application/json"
-          }
-        ],
-        "body": {
-          "mode": "raw",
-          "raw": "{\n  \"clienteId\": {{clientePagId}},\n  \"formaPagamento\": \"FIADO\",\n  \"itens\": [\n    {\n      \"produtoId\": {{produtoPagId}},\n      \"quantidade\": 2\n    }\n  ]\n}",
-          "options": {
-            "raw": {
-              "language": "json"
-            }
-          }
-        },
-        "url": {
-          "raw": "{{baseUrl}}/vendas/save",
-          "host": ["{{baseUrl}}"],
-          "path": ["vendas", "save"]
-        }
-      }
-    },
-    {
-      "name": "1. Registrar Pagamento Parcial de R$ 30,00 (201)",
-      "event": [
-        {
-          "listen": "test",
-          "script": {
-            "type": "text/javascript",
-            "exec": [
-              "pm.test('Status é 201 Created', function () {",
-              "    pm.response.to.have.status(201);",
-              "});",
-              "const json = pm.response.json();",
-              "pm.test('Pagamento registrado e saldo reduzido para 70', function () {",
-              "    pm.expect(json.id).to.be.a('number');",
-              "    pm.expect(json.clienteId).to.eql(Number(pm.collectionVariables.get('clientePagId')));",
-              "    pm.expect(json.clienteSaldoDevedorAtual).to.eql(70);",
-              "});",
-              "pm.collectionVariables.set('pagamentoId', json.id);"
-            ]
-          }
-        }
-      ],
-      "request": {
-        "method": "POST",
-        "header": [
-          {
-            "key": "Content-Type",
-            "value": "application/json"
-          }
-        ],
-        "body": {
-          "mode": "raw",
-          "raw": "{\n  \"clienteId\": {{clientePagId}},\n  \"valorTotal\": 30.00,\n  \"formaPagamento\": \"PIX\"\n}",
-          "options": {
-            "raw": {
-              "language": "json"
-            }
-          }
-        },
-        "url": {
-          "raw": "{{baseUrl}}/pagamentos/save",
-          "host": ["{{baseUrl}}"],
-          "path": ["pagamentos", "save"]
-        }
-      }
-    },
-    {
-      "name": "2. Erro ao Pagar Maior que Saldo Devedor (400)",
-      "event": [
-        {
-          "listen": "test",
-          "script": {
-            "type": "text/javascript",
-            "exec": [
-              "pm.test('Status é 400 Bad Request', function () {",
-              "    pm.response.to.have.status(400);",
-              "});"
-            ]
-          }
-        }
-      ],
-      "request": {
-        "method": "POST",
-        "header": [
-          {
-            "key": "Content-Type",
-            "value": "application/json"
-          }
-        ],
-        "body": {
-          "mode": "raw",
-          "raw": "{\n  \"clienteId\": {{clientePagId}},\n  \"valorTotal\": 999999.00,\n  \"formaPagamento\": \"PIX\"\n}",
-          "options": {
-            "raw": {
-              "language": "json"
-            }
-          }
-        },
-        "url": {
-          "raw": "{{baseUrl}}/pagamentos/save",
-          "host": ["{{baseUrl}}"],
-          "path": ["pagamentos", "save"]
-        }
-      }
-    },
-    {
-      "name": "3. Listar Todos os Pagamentos (200)",
-      "event": [
-        {
-          "listen": "test",
-          "script": {
-            "type": "text/javascript",
-            "exec": [
-              "pm.test('Status é 200 OK', function () {",
-              "    pm.response.to.have.status(200);",
-              "});",
-              "pm.test('Retorna página não vazia de pagamentos com metadados', function () {",
-              "    const json = pm.response.json();",
-              "    pm.expect(json.content).to.be.an('array').that.is.not.empty;",
-              "    pm.expect(json).to.have.property('totalElements');",
-              "    pm.expect(json).to.have.property('totalPages');",
-              "    pm.expect(json).to.have.property('size');",
-              "    pm.expect(json).to.have.property('number');",
-              "});"
-            ]
-          }
-        }
-      ],
-      "request": {
-        "method": "GET",
-        "header": [],
-        "url": {
-          "raw": "{{baseUrl}}/pagamentos/findall",
-          "host": ["{{baseUrl}}"],
-          "path": ["pagamentos", "findall"]
-        }
-      }
-    },
-    {
-      "name": "4a. Buscar Pagamento por ID Existente (200)",
-      "event": [
-        {
-          "listen": "test",
-          "script": {
-            "type": "text/javascript",
-            "exec": [
-              "pm.test('Status é 200 OK', function () {",
-              "    pm.response.to.have.status(200);",
-              "});",
-              "const json = pm.response.json();",
-              "pm.test('Retorna pagamento esperado', function () {",
-              "    pm.expect(json.id).to.eql(Number(pm.collectionVariables.get('pagamentoId')));",
-              "    pm.expect(json.valorTotal).to.eql(30);",
-              "});"
-            ]
-          }
-        }
-      ],
-      "request": {
-        "method": "GET",
-        "header": [],
-        "url": {
-          "raw": "{{baseUrl}}/pagamentos/findbyid/{{pagamentoId}}",
-          "host": ["{{baseUrl}}"],
-          "path": ["pagamentos", "findbyid", "{{pagamentoId}}"]
-        }
-      }
-    },
-    {
-      "name": "4b. Buscar Pagamento por ID Inexistente (404)",
-      "event": [
-        {
-          "listen": "test",
-          "script": {
-            "type": "text/javascript",
-            "exec": [
-              "pm.test('Status é 404 Not Found', function () {",
-              "    pm.response.to.have.status(404);",
-              "});",
-              "pm.test('ErrorResponse com status 404', function () {",
-              "    pm.expect(pm.response.json().status).to.eql(404);",
-              "});"
-            ]
-          }
-        }
-      ],
-      "request": {
-        "method": "GET",
-        "header": [],
-        "url": {
-          "raw": "{{baseUrl}}/pagamentos/findbyid/999999",
-          "host": ["{{baseUrl}}"],
-          "path": ["pagamentos", "findbyid", "999999"]
-        }
-      }
-    },
-    {
-      "name": "5. Listar Pagamentos por Cliente (200)",
-      "event": [
-        {
-          "listen": "test",
-          "script": {
-            "type": "text/javascript",
-            "exec": [
-              "pm.test('Status é 200 OK', function () {",
-              "    pm.response.to.have.status(200);",
-              "});",
-              "const list = pm.response.json();",
-              "const expectedId = Number(pm.collectionVariables.get('pagamentoId'));",
-              "pm.test('Contém o pagamento registrado para o cliente', function () {",
-              "    pm.expect(list).to.be.an('array').that.is.not.empty;",
-              "    pm.expect(list.some(p => p.id === expectedId)).to.eql(true);",
-              "});"
-            ]
-          }
-        }
-      ],
-      "request": {
-        "method": "GET",
-        "header": [],
-        "url": {
-          "raw": "{{baseUrl}}/pagamentos/cliente/{{clientePagId}}",
-          "host": ["{{baseUrl}}"],
-          "path": ["pagamentos", "cliente", "{{clientePagId}}"]
-        }
-      }
-    },
-    {
-      "name": "6. Faturamento dos Últimos 30 Dias (200)",
-      "event": [
-        {
-          "listen": "test",
-          "script": {
-            "type": "text/javascript",
-            "exec": [
-              "pm.test('Status é 200 OK', function () {",
-              "    pm.response.to.have.status(200);",
-              "});",
-              "pm.test('Retorna faturamentoUltimos30Dias numérico', function () {",
-              "    const json = pm.response.json();",
-              "    pm.expect(json.faturamentoUltimos30Dias).to.be.a('number');",
-              "    pm.expect(Object.keys(json)).to.eql(['faturamentoUltimos30Dias']);",
-              "});"
-            ]
-          }
-        }
-      ],
-      "request": {
-        "method": "GET",
-        "header": [],
-        "url": {
-          "raw": "{{baseUrl}}/pagamentos/faturamento-30-dias",
-          "host": ["{{baseUrl}}"],
-          "path": ["pagamentos", "faturamento-30-dias"]
-        }
-      }
-    },
-    {
-      "name": "7a. Atualizar Recibo de Pagamento para R$ 40,00 (200)",
-      "event": [
-        {
-          "listen": "test",
-          "script": {
-            "type": "text/javascript",
-            "exec": [
-              "pm.test('Status é 200 OK', function () {",
-              "    pm.response.to.have.status(200);",
-              "});",
-              "const json = pm.response.json();",
-              "pm.test('Atualiza recibo e recalcula saldo devedor para 60', function () {",
-              "    pm.expect(json.id).to.eql(Number(pm.collectionVariables.get('pagamentoId')));",
-              "    pm.expect(json.clienteId).to.eql(Number(pm.collectionVariables.get('clientePagId')));",
-              "    pm.expect(json.valorTotal).to.eql(40);",
-              "    pm.expect(json.formaPagamento).to.eql('DINHEIRO');",
-              "    pm.expect(json.clienteSaldoDevedorAtual).to.eql(60);",
-              "});"
-            ]
-          }
-        }
-      ],
-      "request": {
-        "method": "PUT",
-        "header": [
-          {
-            "key": "Content-Type",
-            "value": "application/json"
-          }
-        ],
-        "body": {
-          "mode": "raw",
-          "raw": "{\n  \"valorTotal\": 40.00,\n  \"formaPagamento\": \"DINHEIRO\"\n}",
-          "options": {
-            "raw": {
-              "language": "json"
-            }
-          }
-        },
-        "url": {
-          "raw": "{{baseUrl}}/pagamentos/update/{{pagamentoId}}",
-          "host": ["{{baseUrl}}"],
-          "path": ["pagamentos", "update", "{{pagamentoId}}"]
-        }
-      }
-    },
-    {
-      "name": "7b. Erro ao Atualizar Pagamento com Valor Inválido (400)",
-      "event": [
-        {
-          "listen": "test",
-          "script": {
-            "type": "text/javascript",
-            "exec": [
-              "pm.test('Status é 400 Bad Request', function () {",
-              "    pm.response.to.have.status(400);",
-              "});"
-            ]
-          }
-        }
-      ],
-      "request": {
-        "method": "PUT",
-        "header": [
-          {
-            "key": "Content-Type",
-            "value": "application/json"
-          }
-        ],
-        "body": {
-          "mode": "raw",
-          "raw": "{\n  \"valorTotal\": -10.00,\n  \"formaPagamento\": \"DINHEIRO\"\n}",
-          "options": {
-            "raw": {
-              "language": "json"
-            }
-          }
-        },
-        "url": {
-          "raw": "{{baseUrl}}/pagamentos/update/{{pagamentoId}}",
-          "host": ["{{baseUrl}}"],
-          "path": ["pagamentos", "update", "{{pagamentoId}}"]
-        }
-      }
-    },
-    {
-      "name": "7c. Erro ao Atualizar Pagamento Inexistente (404)",
-      "event": [
-        {
-          "listen": "test",
-          "script": {
-            "type": "text/javascript",
-            "exec": [
-              "pm.test('Status é 404 Not Found', function () {",
-              "    pm.response.to.have.status(404);",
-              "});",
-              "pm.test('ErrorResponse com status 404', function () {",
-              "    pm.expect(pm.response.json().status).to.eql(404);",
-              "});"
-            ]
-          }
-        }
-      ],
-      "request": {
-        "method": "PUT",
-        "header": [
-          {
-            "key": "Content-Type",
-            "value": "application/json"
-          }
-        ],
-        "body": {
-          "mode": "raw",
-          "raw": "{\n  \"valorTotal\": 20.00,\n  \"formaPagamento\": \"PIX\"\n}",
-          "options": {
-            "raw": {
-              "language": "json"
-            }
-          }
-        },
-        "url": {
-          "raw": "{{baseUrl}}/pagamentos/update/999999",
-          "host": ["{{baseUrl}}"],
-          "path": ["pagamentos", "update", "999999"]
-        }
-      }
-    },
-    {
-      "name": "8a. Excluir/Estornar Pagamento Existente (204)",
-      "event": [
-        {
-          "listen": "test",
-          "script": {
-            "type": "text/javascript",
-            "exec": [
-              "pm.test('Status é 204 No Content', function () {",
-              "    pm.response.to.have.status(204);",
-              "});"
-            ]
-          }
-        }
-      ],
-      "request": {
-        "method": "DELETE",
-        "header": [],
-        "url": {
-          "raw": "{{baseUrl}}/pagamentos/delete/{{pagamentoId}}",
-          "host": ["{{baseUrl}}"],
-          "path": ["pagamentos", "delete", "{{pagamentoId}}"]
-        }
-      }
-    },
-    {
-      "name": "8b. Confirmar Remoção do Recibo no GET por ID (404)",
-      "event": [
-        {
-          "listen": "test",
-          "script": {
-            "type": "text/javascript",
-            "exec": [
-              "pm.test('Status é 404 Not Found', function () {",
-              "    pm.response.to.have.status(404);",
-              "});"
-            ]
-          }
-        }
-      ],
-      "request": {
-        "method": "GET",
-        "header": [],
-        "url": {
-          "raw": "{{baseUrl}}/pagamentos/findbyid/{{pagamentoId}}",
-          "host": ["{{baseUrl}}"],
-          "path": ["pagamentos", "findbyid", "{{pagamentoId}}"]
-        }
-      }
-    },
-    {
-      "name": "8c. Confirmar Restauração do Saldo Devedor do Cliente (200)",
-      "event": [
-        {
-          "listen": "test",
-          "script": {
-            "type": "text/javascript",
-            "exec": [
-              "pm.test('Status é 200 OK', function () {",
-              "    pm.response.to.have.status(200);",
-              "});",
-              "pm.test('Saldo devedor restaurado para 100 após estorno', function () {",
-              "    pm.expect(pm.response.json().saldoDevedor).to.eql(100);",
-              "});"
-            ]
-          }
-        }
-      ],
-      "request": {
-        "method": "GET",
-        "header": [],
-        "url": {
-          "raw": "{{baseUrl}}/clientes/findbyid/{{clientePagId}}",
-          "host": ["{{baseUrl}}"],
-          "path": ["clientes", "findbyid", "{{clientePagId}}"]
-        }
-      }
-    },
-    {
-      "name": "8d. Excluir Pagamento Inexistente (404)",
-      "event": [
-        {
-          "listen": "test",
-          "script": {
-            "type": "text/javascript",
-            "exec": [
-              "pm.test('Status é 404 Not Found', function () {",
-              "    pm.response.to.have.status(404);",
-              "});",
-              "pm.test('ErrorResponse com status 404', function () {",
-              "    pm.expect(pm.response.json().status).to.eql(404);",
-              "});"
-            ]
-          }
-        }
-      ],
-      "request": {
-        "method": "DELETE",
-        "header": [],
-        "url": {
-          "raw": "{{baseUrl}}/pagamentos/delete/999999",
-          "host": ["{{baseUrl}}"],
-          "path": ["pagamentos", "delete", "999999"]
-        }
-      }
-    },
-    {
-      "name": "9a. Cleanup — Cancelar Venda FIADO de Teste (204)",
-      "event": [
-        {
-          "listen": "test",
-          "script": {
-            "type": "text/javascript",
-            "exec": [
-              "pm.test('Status é 204 No Content', function () {",
-              "    pm.response.to.have.status(204);",
-              "});"
-            ]
-          }
-        }
-      ],
-      "request": {
-        "method": "PATCH",
-        "header": [],
-        "url": {
-          "raw": "{{baseUrl}}/vendas/cancelar/{{vendaPagId}}",
-          "host": ["{{baseUrl}}"],
-          "path": ["vendas", "cancelar", "{{vendaPagId}}"]
-        }
-      }
-    },
-    {
-      "name": "9b. Cleanup — Inativar Produto de Teste (204)",
-      "event": [
-        {
-          "listen": "test",
-          "script": {
-            "type": "text/javascript",
-            "exec": [
-              "pm.test('Status é 204 No Content', function () {",
-              "    pm.response.to.have.status(204);",
-              "});"
-            ]
-          }
-        }
-      ],
-      "request": {
-        "method": "DELETE",
-        "header": [],
-        "url": {
-          "raw": "{{baseUrl}}/produtos/delete/{{produtoPagId}}",
-          "host": ["{{baseUrl}}"],
-          "path": ["produtos", "delete", "{{produtoPagId}}"]
-        }
-      }
-    },
-    {
-      "name": "9c. Cleanup — Inativar Cliente de Teste (204)",
-      "event": [
-        {
-          "listen": "test",
-          "script": {
-            "type": "text/javascript",
-            "exec": [
-              "pm.test('Status é 204 No Content', function () {",
-              "    pm.response.to.have.status(204);",
-              "});"
-            ]
-          }
-        }
-      ],
-      "request": {
-        "method": "DELETE",
-        "header": [],
-        "url": {
-          "raw": "{{baseUrl}}/clientes/delete/{{clientePagId}}",
-          "host": ["{{baseUrl}}"],
-          "path": ["clientes", "delete", "{{clientePagId}}"]
-        }
-      }
-    }
-  ]
+    "info":  {
+                 "name":  "SGCR - Task 08 - Pagamentos",
+                 "description":  "Roteiro de testes REST do módulo Pagamento (/pagamentos).",
+                 "schema":  "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+             },
+    "variable":  [
+                     {
+                         "key":  "baseUrl",
+                         "value":  "http://localhost:8080",
+                         "type":  "string"
+                     },
+                     {
+                         "key":  "clientePagId",
+                         "value":  "1",
+                         "type":  "string"
+                     },
+                     {
+                         "key":  "produtoPagId",
+                         "value":  "1",
+                         "type":  "string"
+                     },
+                     {
+                         "key":  "vendaPagId",
+                         "value":  "1",
+                         "type":  "string"
+                     },
+                     {
+                         "key":  "pagamentoId",
+                         "value":  "1",
+                         "type":  "string"
+                     },
+                     {
+                         "key":  "token",
+                         "value":  "",
+                         "type":  "string"
+                     }
+                 ],
+    "item":  [
+                 {
+                     "name":  "0. Autenticar Admin e capturar JWT (200)",
+                     "event":  [
+                                   {
+                                       "listen":  "test",
+                                       "script":  {
+                                                      "type":  "text/javascript",
+                                                      "exec":  [
+                                                                   "pm.test(\u0027Status é 200 OK\u0027, function () {",
+                                                                   "    pm.response.to.have.status(200);",
+                                                                   "});",
+                                                                   "const json = pm.response.json();",
+                                                                   "pm.test(\u0027Token JWT retornado\u0027, function () {",
+                                                                   "    pm.expect(json.token).to.be.a(\u0027string\u0027).and.not.be.empty;",
+                                                                   "});",
+                                                                   "pm.collectionVariables.set(\u0027token\u0027, json.token);"
+                                                               ]
+                                                  }
+                                   }
+                               ],
+                     "request":  {
+                                     "auth":  {
+                                                  "type":  "noauth"
+                                              },
+                                     "method":  "POST",
+                                     "header":  [
+                                                    {
+                                                        "key":  "Content-Type",
+                                                        "value":  "application/json"
+                                                    }
+                                                ],
+                                     "body":  {
+                                                  "mode":  "raw",
+                                                  "raw":  "{\n  \"username\": \"admin\",\n  \"senha\": \"1234\"\n}",
+                                                  "options":  {
+                                                                  "raw":  {
+                                                                              "language":  "json"
+                                                                          }
+                                                              }
+                                              },
+                                     "url":  {
+                                                 "raw":  "{{baseUrl}}/funcionarios/autenticar",
+                                                 "host":  [
+                                                              "{{baseUrl}}"
+                                                          ],
+                                                 "path":  [
+                                                              "funcionarios",
+                                                              "autenticar"
+                                                          ]
+                                             }
+                                 }
+                 },
+                 {
+                     "name":  "0a. Setup — Criar Cliente para Pagamento (201)",
+                     "event":  [
+                                   {
+                                       "listen":  "test",
+                                       "script":  {
+                                                      "type":  "text/javascript",
+                                                      "exec":  [
+                                                                   "pm.test(\u0027Status é 201 Created\u0027, function () {",
+                                                                   "    pm.response.to.have.status(201);",
+                                                                   "});",
+                                                                   "const json = pm.response.json();",
+                                                                   "pm.test(\u0027Cliente criado com id\u0027, function () {",
+                                                                   "    pm.expect(json.id).to.be.a(\u0027number\u0027);",
+                                                                   "});",
+                                                                   "pm.collectionVariables.set(\u0027clientePagId\u0027, json.id);"
+                                                               ]
+                                                  }
+                                   }
+                               ],
+                     "request":  {
+                                     "method":  "POST",
+                                     "header":  [
+                                                    {
+                                                        "key":  "Content-Type",
+                                                        "value":  "application/json"
+                                                    }
+                                                ],
+                                     "body":  {
+                                                  "mode":  "raw",
+                                                  "raw":  "{\n  \"nome\": \"Cliente Teste Pagamento\",\n  \"telefone\": \"77998877665\"\n}",
+                                                  "options":  {
+                                                                  "raw":  {
+                                                                              "language":  "json"
+                                                                          }
+                                                              }
+                                              },
+                                     "url":  {
+                                                 "raw":  "{{baseUrl}}/clientes/save",
+                                                 "host":  [
+                                                              "{{baseUrl}}"
+                                                          ],
+                                                 "path":  [
+                                                              "clientes",
+                                                              "save"
+                                                          ]
+                                             }
+                                 }
+                 },
+                 {
+                     "name":  "0b. Setup — Criar Produto para Venda FIADO (201)",
+                     "event":  [
+                                   {
+                                       "listen":  "test",
+                                       "script":  {
+                                                      "type":  "text/javascript",
+                                                      "exec":  [
+                                                                   "pm.test(\u0027Status é 201 Created\u0027, function () {",
+                                                                   "    pm.response.to.have.status(201);",
+                                                                   "});",
+                                                                   "const json = pm.response.json();",
+                                                                   "pm.test(\u0027Produto criado com id\u0027, function () {",
+                                                                   "    pm.expect(json.id).to.be.a(\u0027number\u0027);",
+                                                                   "});",
+                                                                   "pm.collectionVariables.set(\u0027produtoPagId\u0027, json.id);"
+                                                               ]
+                                                  }
+                                   }
+                               ],
+                     "request":  {
+                                     "method":  "POST",
+                                     "header":  [
+                                                    {
+                                                        "key":  "Content-Type",
+                                                        "value":  "application/json"
+                                                    }
+                                                ],
+                                     "body":  {
+                                                  "mode":  "raw",
+                                                  "raw":  "{\n  \"nome\": \"Produto Teste Pagamento\",\n  \"descricao\": \"Item para gerar saldo devedor\",\n  \"precoUnidade\": 50.00,\n  \"precoCusto\": 25.00,\n  \"quantidadeEstoque\": 10\n}",
+                                                  "options":  {
+                                                                  "raw":  {
+                                                                              "language":  "json"
+                                                                          }
+                                                              }
+                                              },
+                                     "url":  {
+                                                 "raw":  "{{baseUrl}}/produtos/save",
+                                                 "host":  [
+                                                              "{{baseUrl}}"
+                                                          ],
+                                                 "path":  [
+                                                              "produtos",
+                                                              "save"
+                                                          ]
+                                             }
+                                 }
+                 },
+                 {
+                     "name":  "0c. Setup — Criar Venda FIADO de R$ 100,00 (201)",
+                     "event":  [
+                                   {
+                                       "listen":  "test",
+                                       "script":  {
+                                                      "type":  "text/javascript",
+                                                      "exec":  [
+                                                                   "pm.test(\u0027Status é 201 Created\u0027, function () {",
+                                                                   "    pm.response.to.have.status(201);",
+                                                                   "});",
+                                                                   "const json = pm.response.json();",
+                                                                   "pm.test(\u0027Venda FIADO criada no valor de 100\u0027, function () {",
+                                                                   "    pm.expect(json.id).to.be.a(\u0027number\u0027);",
+                                                                   "    pm.expect(json.valorTotal).to.eql(100);",
+                                                                   "});",
+                                                                   "pm.collectionVariables.set(\u0027vendaPagId\u0027, json.id);"
+                                                               ]
+                                                  }
+                                   }
+                               ],
+                     "request":  {
+                                     "method":  "POST",
+                                     "header":  [
+                                                    {
+                                                        "key":  "Content-Type",
+                                                        "value":  "application/json"
+                                                    }
+                                                ],
+                                     "body":  {
+                                                  "mode":  "raw",
+                                                  "raw":  "{\n  \"clienteId\": {{clientePagId}},\n  \"formaPagamento\": \"FIADO\",\n  \"itens\": [\n    {\n      \"produtoId\": {{produtoPagId}},\n      \"quantidade\": 2\n    }\n  ]\n}",
+                                                  "options":  {
+                                                                  "raw":  {
+                                                                              "language":  "json"
+                                                                          }
+                                                              }
+                                              },
+                                     "url":  {
+                                                 "raw":  "{{baseUrl}}/vendas/save",
+                                                 "host":  [
+                                                              "{{baseUrl}}"
+                                                          ],
+                                                 "path":  [
+                                                              "vendas",
+                                                              "save"
+                                                          ]
+                                             }
+                                 }
+                 },
+                 {
+                     "name":  "1. Registrar Pagamento Parcial de R$ 30,00 (201)",
+                     "event":  [
+                                   {
+                                       "listen":  "test",
+                                       "script":  {
+                                                      "type":  "text/javascript",
+                                                      "exec":  [
+                                                                   "pm.test(\u0027Status é 201 Created\u0027, function () {",
+                                                                   "    pm.response.to.have.status(201);",
+                                                                   "});",
+                                                                   "const json = pm.response.json();",
+                                                                   "pm.test(\u0027Pagamento registrado e saldo reduzido para 70\u0027, function () {",
+                                                                   "    pm.expect(json.id).to.be.a(\u0027number\u0027);",
+                                                                   "    pm.expect(json.clienteId).to.eql(Number(pm.collectionVariables.get(\u0027clientePagId\u0027)));",
+                                                                   "    pm.expect(json.clienteSaldoDevedorAtual).to.eql(70);",
+                                                                   "});",
+                                                                   "pm.collectionVariables.set(\u0027pagamentoId\u0027, json.id);"
+                                                               ]
+                                                  }
+                                   }
+                               ],
+                     "request":  {
+                                     "method":  "POST",
+                                     "header":  [
+                                                    {
+                                                        "key":  "Content-Type",
+                                                        "value":  "application/json"
+                                                    }
+                                                ],
+                                     "body":  {
+                                                  "mode":  "raw",
+                                                  "raw":  "{\n  \"clienteId\": {{clientePagId}},\n  \"valorTotal\": 30.00,\n  \"formaPagamento\": \"PIX\"\n}",
+                                                  "options":  {
+                                                                  "raw":  {
+                                                                              "language":  "json"
+                                                                          }
+                                                              }
+                                              },
+                                     "url":  {
+                                                 "raw":  "{{baseUrl}}/pagamentos/save",
+                                                 "host":  [
+                                                              "{{baseUrl}}"
+                                                          ],
+                                                 "path":  [
+                                                              "pagamentos",
+                                                              "save"
+                                                          ]
+                                             }
+                                 }
+                 },
+                 {
+                     "name":  "2. Erro ao Pagar Maior que Saldo Devedor (400)",
+                     "event":  [
+                                   {
+                                       "listen":  "test",
+                                       "script":  {
+                                                      "type":  "text/javascript",
+                                                      "exec":  [
+                                                                   "pm.test(\u0027Status é 400 Bad Request\u0027, function () {",
+                                                                   "    pm.response.to.have.status(400);",
+                                                                   "});"
+                                                               ]
+                                                  }
+                                   }
+                               ],
+                     "request":  {
+                                     "method":  "POST",
+                                     "header":  [
+                                                    {
+                                                        "key":  "Content-Type",
+                                                        "value":  "application/json"
+                                                    }
+                                                ],
+                                     "body":  {
+                                                  "mode":  "raw",
+                                                  "raw":  "{\n  \"clienteId\": {{clientePagId}},\n  \"valorTotal\": 999999.00,\n  \"formaPagamento\": \"PIX\"\n}",
+                                                  "options":  {
+                                                                  "raw":  {
+                                                                              "language":  "json"
+                                                                          }
+                                                              }
+                                              },
+                                     "url":  {
+                                                 "raw":  "{{baseUrl}}/pagamentos/save",
+                                                 "host":  [
+                                                              "{{baseUrl}}"
+                                                          ],
+                                                 "path":  [
+                                                              "pagamentos",
+                                                              "save"
+                                                          ]
+                                             }
+                                 }
+                 },
+                 {
+                     "name":  "3. Listar Todos os Pagamentos (200)",
+                     "event":  [
+                                   {
+                                       "listen":  "test",
+                                       "script":  {
+                                                      "type":  "text/javascript",
+                                                      "exec":  [
+                                                                   "pm.test(\u0027Status é 200 OK\u0027, function () {",
+                                                                   "    pm.response.to.have.status(200);",
+                                                                   "});",
+                                                                   "pm.test(\u0027Retorna página não vazia de pagamentos com metadados\u0027, function () {",
+                                                                   "    const json = pm.response.json();",
+                                                                   "    pm.expect(json.content).to.be.an(\u0027array\u0027).that.is.not.empty;",
+                                                                   "    pm.expect(json).to.have.property(\u0027totalElements\u0027);",
+                                                                   "    pm.expect(json).to.have.property(\u0027totalPages\u0027);",
+                                                                   "    pm.expect(json).to.have.property(\u0027size\u0027);",
+                                                                   "    pm.expect(json).to.have.property(\u0027number\u0027);",
+                                                                   "});"
+                                                               ]
+                                                  }
+                                   }
+                               ],
+                     "request":  {
+                                     "method":  "GET",
+                                     "header":  [
+
+                                                ],
+                                     "url":  {
+                                                 "raw":  "{{baseUrl}}/pagamentos/findall",
+                                                 "host":  [
+                                                              "{{baseUrl}}"
+                                                          ],
+                                                 "path":  [
+                                                              "pagamentos",
+                                                              "findall"
+                                                          ]
+                                             }
+                                 }
+                 },
+                 {
+                     "name":  "4a. Buscar Pagamento por ID Existente (200)",
+                     "event":  [
+                                   {
+                                       "listen":  "test",
+                                       "script":  {
+                                                      "type":  "text/javascript",
+                                                      "exec":  [
+                                                                   "pm.test(\u0027Status é 200 OK\u0027, function () {",
+                                                                   "    pm.response.to.have.status(200);",
+                                                                   "});",
+                                                                   "const json = pm.response.json();",
+                                                                   "pm.test(\u0027Retorna pagamento esperado\u0027, function () {",
+                                                                   "    pm.expect(json.id).to.eql(Number(pm.collectionVariables.get(\u0027pagamentoId\u0027)));",
+                                                                   "    pm.expect(json.valorTotal).to.eql(30);",
+                                                                   "});"
+                                                               ]
+                                                  }
+                                   }
+                               ],
+                     "request":  {
+                                     "method":  "GET",
+                                     "header":  [
+
+                                                ],
+                                     "url":  {
+                                                 "raw":  "{{baseUrl}}/pagamentos/findbyid/{{pagamentoId}}",
+                                                 "host":  [
+                                                              "{{baseUrl}}"
+                                                          ],
+                                                 "path":  [
+                                                              "pagamentos",
+                                                              "findbyid",
+                                                              "{{pagamentoId}}"
+                                                          ]
+                                             }
+                                 }
+                 },
+                 {
+                     "name":  "4b. Buscar Pagamento por ID Inexistente (404)",
+                     "event":  [
+                                   {
+                                       "listen":  "test",
+                                       "script":  {
+                                                      "type":  "text/javascript",
+                                                      "exec":  [
+                                                                   "pm.test(\u0027Status é 404 Not Found\u0027, function () {",
+                                                                   "    pm.response.to.have.status(404);",
+                                                                   "});",
+                                                                   "pm.test(\u0027ErrorResponse com status 404\u0027, function () {",
+                                                                   "    pm.expect(pm.response.json().status).to.eql(404);",
+                                                                   "});"
+                                                               ]
+                                                  }
+                                   }
+                               ],
+                     "request":  {
+                                     "method":  "GET",
+                                     "header":  [
+
+                                                ],
+                                     "url":  {
+                                                 "raw":  "{{baseUrl}}/pagamentos/findbyid/999999",
+                                                 "host":  [
+                                                              "{{baseUrl}}"
+                                                          ],
+                                                 "path":  [
+                                                              "pagamentos",
+                                                              "findbyid",
+                                                              "999999"
+                                                          ]
+                                             }
+                                 }
+                 },
+                 {
+                     "name":  "5. Listar Pagamentos por Cliente (200)",
+                     "event":  [
+                                   {
+                                       "listen":  "test",
+                                       "script":  {
+                                                      "type":  "text/javascript",
+                                                      "exec":  [
+                                                                   "pm.test(\u0027Status é 200 OK\u0027, function () {",
+                                                                   "    pm.response.to.have.status(200);",
+                                                                   "});",
+                                                                   "const list = pm.response.json();",
+                                                                   "const expectedId = Number(pm.collectionVariables.get(\u0027pagamentoId\u0027));",
+                                                                   "pm.test(\u0027Contém o pagamento registrado para o cliente\u0027, function () {",
+                                                                   "    pm.expect(list).to.be.an(\u0027array\u0027).that.is.not.empty;",
+                                                                   "    pm.expect(list.some(p =\u003e p.id === expectedId)).to.eql(true);",
+                                                                   "});"
+                                                               ]
+                                                  }
+                                   }
+                               ],
+                     "request":  {
+                                     "method":  "GET",
+                                     "header":  [
+
+                                                ],
+                                     "url":  {
+                                                 "raw":  "{{baseUrl}}/pagamentos/cliente/{{clientePagId}}",
+                                                 "host":  [
+                                                              "{{baseUrl}}"
+                                                          ],
+                                                 "path":  [
+                                                              "pagamentos",
+                                                              "cliente",
+                                                              "{{clientePagId}}"
+                                                          ]
+                                             }
+                                 }
+                 },
+                 {
+                     "name":  "6. Faturamento dos Últimos 30 Dias (200)",
+                     "event":  [
+                                   {
+                                       "listen":  "test",
+                                       "script":  {
+                                                      "type":  "text/javascript",
+                                                      "exec":  [
+                                                                   "pm.test(\u0027Status é 200 OK\u0027, function () {",
+                                                                   "    pm.response.to.have.status(200);",
+                                                                   "});",
+                                                                   "pm.test(\u0027Retorna faturamentoUltimos30Dias numérico\u0027, function () {",
+                                                                   "    const json = pm.response.json();",
+                                                                   "    pm.expect(json.faturamentoUltimos30Dias).to.be.a(\u0027number\u0027);",
+                                                                   "    pm.expect(Object.keys(json)).to.eql([\u0027faturamentoUltimos30Dias\u0027]);",
+                                                                   "});"
+                                                               ]
+                                                  }
+                                   }
+                               ],
+                     "request":  {
+                                     "method":  "GET",
+                                     "header":  [
+
+                                                ],
+                                     "url":  {
+                                                 "raw":  "{{baseUrl}}/pagamentos/faturamento-30-dias",
+                                                 "host":  [
+                                                              "{{baseUrl}}"
+                                                          ],
+                                                 "path":  [
+                                                              "pagamentos",
+                                                              "faturamento-30-dias"
+                                                          ]
+                                             }
+                                 }
+                 },
+                 {
+                     "name":  "7a. Atualizar Recibo de Pagamento para R$ 40,00 (200)",
+                     "event":  [
+                                   {
+                                       "listen":  "test",
+                                       "script":  {
+                                                      "type":  "text/javascript",
+                                                      "exec":  [
+                                                                   "pm.test(\u0027Status é 200 OK\u0027, function () {",
+                                                                   "    pm.response.to.have.status(200);",
+                                                                   "});",
+                                                                   "const json = pm.response.json();",
+                                                                   "pm.test(\u0027Atualiza recibo e recalcula saldo devedor para 60\u0027, function () {",
+                                                                   "    pm.expect(json.id).to.eql(Number(pm.collectionVariables.get(\u0027pagamentoId\u0027)));",
+                                                                   "    pm.expect(json.clienteId).to.eql(Number(pm.collectionVariables.get(\u0027clientePagId\u0027)));",
+                                                                   "    pm.expect(json.valorTotal).to.eql(40);",
+                                                                   "    pm.expect(json.formaPagamento).to.eql(\u0027DINHEIRO\u0027);",
+                                                                   "    pm.expect(json.clienteSaldoDevedorAtual).to.eql(60);",
+                                                                   "});"
+                                                               ]
+                                                  }
+                                   }
+                               ],
+                     "request":  {
+                                     "method":  "PUT",
+                                     "header":  [
+                                                    {
+                                                        "key":  "Content-Type",
+                                                        "value":  "application/json"
+                                                    }
+                                                ],
+                                     "body":  {
+                                                  "mode":  "raw",
+                                                  "raw":  "{\n  \"valorTotal\": 40.00,\n  \"formaPagamento\": \"DINHEIRO\"\n}",
+                                                  "options":  {
+                                                                  "raw":  {
+                                                                              "language":  "json"
+                                                                          }
+                                                              }
+                                              },
+                                     "url":  {
+                                                 "raw":  "{{baseUrl}}/pagamentos/update/{{pagamentoId}}",
+                                                 "host":  [
+                                                              "{{baseUrl}}"
+                                                          ],
+                                                 "path":  [
+                                                              "pagamentos",
+                                                              "update",
+                                                              "{{pagamentoId}}"
+                                                          ]
+                                             }
+                                 }
+                 },
+                 {
+                     "name":  "7b. Erro ao Atualizar Pagamento com Valor Inválido (400)",
+                     "event":  [
+                                   {
+                                       "listen":  "test",
+                                       "script":  {
+                                                      "type":  "text/javascript",
+                                                      "exec":  [
+                                                                   "pm.test(\u0027Status é 400 Bad Request\u0027, function () {",
+                                                                   "    pm.response.to.have.status(400);",
+                                                                   "});"
+                                                               ]
+                                                  }
+                                   }
+                               ],
+                     "request":  {
+                                     "method":  "PUT",
+                                     "header":  [
+                                                    {
+                                                        "key":  "Content-Type",
+                                                        "value":  "application/json"
+                                                    }
+                                                ],
+                                     "body":  {
+                                                  "mode":  "raw",
+                                                  "raw":  "{\n  \"valorTotal\": -10.00,\n  \"formaPagamento\": \"DINHEIRO\"\n}",
+                                                  "options":  {
+                                                                  "raw":  {
+                                                                              "language":  "json"
+                                                                          }
+                                                              }
+                                              },
+                                     "url":  {
+                                                 "raw":  "{{baseUrl}}/pagamentos/update/{{pagamentoId}}",
+                                                 "host":  [
+                                                              "{{baseUrl}}"
+                                                          ],
+                                                 "path":  [
+                                                              "pagamentos",
+                                                              "update",
+                                                              "{{pagamentoId}}"
+                                                          ]
+                                             }
+                                 }
+                 },
+                 {
+                     "name":  "7c. Erro ao Atualizar Pagamento Inexistente (404)",
+                     "event":  [
+                                   {
+                                       "listen":  "test",
+                                       "script":  {
+                                                      "type":  "text/javascript",
+                                                      "exec":  [
+                                                                   "pm.test(\u0027Status é 404 Not Found\u0027, function () {",
+                                                                   "    pm.response.to.have.status(404);",
+                                                                   "});",
+                                                                   "pm.test(\u0027ErrorResponse com status 404\u0027, function () {",
+                                                                   "    pm.expect(pm.response.json().status).to.eql(404);",
+                                                                   "});"
+                                                               ]
+                                                  }
+                                   }
+                               ],
+                     "request":  {
+                                     "method":  "PUT",
+                                     "header":  [
+                                                    {
+                                                        "key":  "Content-Type",
+                                                        "value":  "application/json"
+                                                    }
+                                                ],
+                                     "body":  {
+                                                  "mode":  "raw",
+                                                  "raw":  "{\n  \"valorTotal\": 20.00,\n  \"formaPagamento\": \"PIX\"\n}",
+                                                  "options":  {
+                                                                  "raw":  {
+                                                                              "language":  "json"
+                                                                          }
+                                                              }
+                                              },
+                                     "url":  {
+                                                 "raw":  "{{baseUrl}}/pagamentos/update/999999",
+                                                 "host":  [
+                                                              "{{baseUrl}}"
+                                                          ],
+                                                 "path":  [
+                                                              "pagamentos",
+                                                              "update",
+                                                              "999999"
+                                                          ]
+                                             }
+                                 }
+                 },
+                 {
+                     "name":  "8a. Excluir/Estornar Pagamento Existente (204)",
+                     "event":  [
+                                   {
+                                       "listen":  "test",
+                                       "script":  {
+                                                      "type":  "text/javascript",
+                                                      "exec":  [
+                                                                   "pm.test(\u0027Status é 204 No Content\u0027, function () {",
+                                                                   "    pm.response.to.have.status(204);",
+                                                                   "});"
+                                                               ]
+                                                  }
+                                   }
+                               ],
+                     "request":  {
+                                     "method":  "DELETE",
+                                     "header":  [
+
+                                                ],
+                                     "url":  {
+                                                 "raw":  "{{baseUrl}}/pagamentos/delete/{{pagamentoId}}",
+                                                 "host":  [
+                                                              "{{baseUrl}}"
+                                                          ],
+                                                 "path":  [
+                                                              "pagamentos",
+                                                              "delete",
+                                                              "{{pagamentoId}}"
+                                                          ]
+                                             }
+                                 }
+                 },
+                 {
+                     "name":  "8b. Confirmar Remoção do Recibo no GET por ID (404)",
+                     "event":  [
+                                   {
+                                       "listen":  "test",
+                                       "script":  {
+                                                      "type":  "text/javascript",
+                                                      "exec":  [
+                                                                   "pm.test(\u0027Status é 404 Not Found\u0027, function () {",
+                                                                   "    pm.response.to.have.status(404);",
+                                                                   "});"
+                                                               ]
+                                                  }
+                                   }
+                               ],
+                     "request":  {
+                                     "method":  "GET",
+                                     "header":  [
+
+                                                ],
+                                     "url":  {
+                                                 "raw":  "{{baseUrl}}/pagamentos/findbyid/{{pagamentoId}}",
+                                                 "host":  [
+                                                              "{{baseUrl}}"
+                                                          ],
+                                                 "path":  [
+                                                              "pagamentos",
+                                                              "findbyid",
+                                                              "{{pagamentoId}}"
+                                                          ]
+                                             }
+                                 }
+                 },
+                 {
+                     "name":  "8c. Confirmar Restauração do Saldo Devedor do Cliente (200)",
+                     "event":  [
+                                   {
+                                       "listen":  "test",
+                                       "script":  {
+                                                      "type":  "text/javascript",
+                                                      "exec":  [
+                                                                   "pm.test(\u0027Status é 200 OK\u0027, function () {",
+                                                                   "    pm.response.to.have.status(200);",
+                                                                   "});",
+                                                                   "pm.test(\u0027Saldo devedor restaurado para 100 após estorno\u0027, function () {",
+                                                                   "    pm.expect(pm.response.json().saldoDevedor).to.eql(100);",
+                                                                   "});"
+                                                               ]
+                                                  }
+                                   }
+                               ],
+                     "request":  {
+                                     "method":  "GET",
+                                     "header":  [
+
+                                                ],
+                                     "url":  {
+                                                 "raw":  "{{baseUrl}}/clientes/findbyid/{{clientePagId}}",
+                                                 "host":  [
+                                                              "{{baseUrl}}"
+                                                          ],
+                                                 "path":  [
+                                                              "clientes",
+                                                              "findbyid",
+                                                              "{{clientePagId}}"
+                                                          ]
+                                             }
+                                 }
+                 },
+                 {
+                     "name":  "8d. Excluir Pagamento Inexistente (404)",
+                     "event":  [
+                                   {
+                                       "listen":  "test",
+                                       "script":  {
+                                                      "type":  "text/javascript",
+                                                      "exec":  [
+                                                                   "pm.test(\u0027Status é 404 Not Found\u0027, function () {",
+                                                                   "    pm.response.to.have.status(404);",
+                                                                   "});",
+                                                                   "pm.test(\u0027ErrorResponse com status 404\u0027, function () {",
+                                                                   "    pm.expect(pm.response.json().status).to.eql(404);",
+                                                                   "});"
+                                                               ]
+                                                  }
+                                   }
+                               ],
+                     "request":  {
+                                     "method":  "DELETE",
+                                     "header":  [
+
+                                                ],
+                                     "url":  {
+                                                 "raw":  "{{baseUrl}}/pagamentos/delete/999999",
+                                                 "host":  [
+                                                              "{{baseUrl}}"
+                                                          ],
+                                                 "path":  [
+                                                              "pagamentos",
+                                                              "delete",
+                                                              "999999"
+                                                          ]
+                                             }
+                                 }
+                 },
+                 {
+                     "name":  "9a. Cleanup — Cancelar Venda FIADO de Teste (204)",
+                     "event":  [
+                                   {
+                                       "listen":  "test",
+                                       "script":  {
+                                                      "type":  "text/javascript",
+                                                      "exec":  [
+                                                                   "pm.test(\u0027Status é 204 No Content\u0027, function () {",
+                                                                   "    pm.response.to.have.status(204);",
+                                                                   "});"
+                                                               ]
+                                                  }
+                                   }
+                               ],
+                     "request":  {
+                                     "method":  "PATCH",
+                                     "header":  [
+
+                                                ],
+                                     "url":  {
+                                                 "raw":  "{{baseUrl}}/vendas/cancelar/{{vendaPagId}}",
+                                                 "host":  [
+                                                              "{{baseUrl}}"
+                                                          ],
+                                                 "path":  [
+                                                              "vendas",
+                                                              "cancelar",
+                                                              "{{vendaPagId}}"
+                                                          ]
+                                             }
+                                 }
+                 },
+                 {
+                     "name":  "9b. Cleanup — Inativar Produto de Teste (204)",
+                     "event":  [
+                                   {
+                                       "listen":  "test",
+                                       "script":  {
+                                                      "type":  "text/javascript",
+                                                      "exec":  [
+                                                                   "pm.test(\u0027Status é 204 No Content\u0027, function () {",
+                                                                   "    pm.response.to.have.status(204);",
+                                                                   "});"
+                                                               ]
+                                                  }
+                                   }
+                               ],
+                     "request":  {
+                                     "method":  "DELETE",
+                                     "header":  [
+
+                                                ],
+                                     "url":  {
+                                                 "raw":  "{{baseUrl}}/produtos/delete/{{produtoPagId}}",
+                                                 "host":  [
+                                                              "{{baseUrl}}"
+                                                          ],
+                                                 "path":  [
+                                                              "produtos",
+                                                              "delete",
+                                                              "{{produtoPagId}}"
+                                                          ]
+                                             }
+                                 }
+                 },
+                 {
+                     "name":  "9c. Cleanup — Inativar Cliente de Teste (204)",
+                     "event":  [
+                                   {
+                                       "listen":  "test",
+                                       "script":  {
+                                                      "type":  "text/javascript",
+                                                      "exec":  [
+                                                                   "pm.test(\u0027Status é 204 No Content\u0027, function () {",
+                                                                   "    pm.response.to.have.status(204);",
+                                                                   "});"
+                                                               ]
+                                                  }
+                                   }
+                               ],
+                     "request":  {
+                                     "method":  "DELETE",
+                                     "header":  [
+
+                                                ],
+                                     "url":  {
+                                                 "raw":  "{{baseUrl}}/clientes/delete/{{clientePagId}}",
+                                                 "host":  [
+                                                              "{{baseUrl}}"
+                                                          ],
+                                                 "path":  [
+                                                              "clientes",
+                                                              "delete",
+                                                              "{{clientePagId}}"
+                                                          ]
+                                             }
+                                 }
+                 }
+             ],
+    "auth":  {
+                 "type":  "bearer",
+                 "bearer":  [
+                                {
+                                    "key":  "token",
+                                    "value":  "{{token}}",
+                                    "type":  "string"
+                                }
+                            ]
+             }
 }

@@ -1,7 +1,7 @@
 {
   "info": {
-    "name": "SGCR - Task JWT Auth (PB-01)",
-    "description": "Valida autenticação JWT, BCrypt e proteção 401 Unauthorized em rotas protegidas.",
+    "name": "SGCR - Task JWT Auth e RBAC (PB-01 / PB-02)",
+    "description": "Valida autenticação JWT, BCrypt, proteção 401 Unauthorized e matriz RBAC ADMIN vs. CAIXA (403 Forbidden).",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "variable": [
@@ -12,6 +12,21 @@
     },
     {
       "key": "adminToken",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "caixaId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "caixaUsername",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "caixaToken",
       "value": "",
       "type": "string"
     }
@@ -180,7 +195,7 @@
       }
     },
     {
-      "name": "5. Acessar rota protegida com Bearer token válido (200)",
+      "name": "5. Acessar rota protegida com Bearer token ADMIN válido (200)",
       "event": [
         {
           "listen": "test",
@@ -200,6 +215,339 @@
           {
             "key": "Authorization",
             "value": "Bearer {{adminToken}}"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/dashboard/resumo",
+          "host": ["{{baseUrl}}"],
+          "path": ["dashboard", "resumo"]
+        }
+      }
+    },
+    {
+      "name": "6. ADMIN cria funcionário CAIXA temporário para testes RBAC (201)",
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.collectionVariables.set('caixaUsername', `caixa.rbac.${Date.now()}`);"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status é 201 Created', function () {",
+              "    pm.response.to.have.status(201);",
+              "});",
+              "const json = pm.response.json();",
+              "pm.test('Funcionário CAIXA criado sem expor senha', function () {",
+              "    pm.expect(json.id).to.be.a('number');",
+              "    pm.expect(json.perfil).to.eql('CAIXA');",
+              "    pm.expect(json).to.not.have.property('senha');",
+              "});",
+              "pm.collectionVariables.set('caixaId', json.id);"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{adminToken}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"nome\": \"Caixa RBAC Temporário\",\n  \"username\": \"{{caixaUsername}}\",\n  \"senha\": \"caixa1234\",\n  \"perfil\": \"CAIXA\",\n  \"ativo\": true\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "{{baseUrl}}/funcionarios/save",
+          "host": ["{{baseUrl}}"],
+          "path": ["funcionarios", "save"]
+        }
+      }
+    },
+    {
+      "name": "7. Autenticar funcionário CAIXA e capturar JWT (200)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status é 200 OK', function () {",
+              "    pm.response.to.have.status(200);",
+              "});",
+              "const json = pm.response.json();",
+              "pm.test('Retorna token de perfil CAIXA', function () {",
+              "    pm.expect(json.token).to.be.a('string').and.not.be.empty;",
+              "    pm.expect(json.funcionario.perfil).to.eql('CAIXA');",
+              "});",
+              "pm.collectionVariables.set('caixaToken', json.token);"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"username\": \"{{caixaUsername}}\",\n  \"senha\": \"caixa1234\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "{{baseUrl}}/funcionarios/autenticar",
+          "host": ["{{baseUrl}}"],
+          "path": ["funcionarios", "autenticar"]
+        }
+      }
+    },
+    {
+      "name": "8. CAIXA bloqueado em GET /funcionarios/findall (403)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status é 403 Forbidden', function () {",
+              "    pm.response.to.have.status(403);",
+              "});",
+              "const json = pm.response.json();",
+              "pm.test('ErrorResponse 403 padronizado', function () {",
+              "    pm.expect(json.status).to.eql(403);",
+              "    pm.expect(json.error).to.eql('Forbidden');",
+              "    pm.expect(json.message).to.include('Acesso negado');",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{caixaToken}}"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/funcionarios/findall",
+          "host": ["{{baseUrl}}"],
+          "path": ["funcionarios", "findall"]
+        }
+      }
+    },
+    {
+      "name": "9. CAIXA bloqueado em POST /produtos/save (403)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status é 403 Forbidden', function () {",
+              "    pm.response.to.have.status(403);",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{caixaToken}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "{{baseUrl}}/produtos/save",
+          "host": ["{{baseUrl}}"],
+          "path": ["produtos", "save"]
+        }
+      }
+    },
+    {
+      "name": "10. CAIXA bloqueado em PATCH /vendas/cancelar/1 (403)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status é 403 Forbidden', function () {",
+              "    pm.response.to.have.status(403);",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "PATCH",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{caixaToken}}"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/vendas/cancelar/1",
+          "host": ["{{baseUrl}}"],
+          "path": ["vendas", "cancelar", "1"]
+        }
+      }
+    },
+    {
+      "name": "11. CAIXA bloqueado em DELETE /pagamentos/delete/1 (403)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status é 403 Forbidden', function () {",
+              "    pm.response.to.have.status(403);",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "DELETE",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{caixaToken}}"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/pagamentos/delete/1",
+          "host": ["{{baseUrl}}"],
+          "path": ["pagamentos", "delete", "1"]
+        }
+      }
+    },
+    {
+      "name": "12. CAIXA permitido em GET /dashboard/resumo e /clientes/findall (200)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status é 200 OK', function () {",
+              "    pm.response.to.have.status(200);",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{caixaToken}}"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/clientes/findall",
+          "host": ["{{baseUrl}}"],
+          "path": ["clientes", "findall"]
+        }
+      }
+    },
+    {
+      "name": "13. ADMIN inativa funcionário CAIXA temporário (204)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status é 204 No Content', function () {",
+              "    pm.response.to.have.status(204);",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "DELETE",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{adminToken}}"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/funcionarios/delete/{{caixaId}}",
+          "host": ["{{baseUrl}}"],
+          "path": ["funcionarios", "delete", "{{caixaId}}"]
+        }
+      }
+    },
+    {
+      "name": "14. Token de CAIXA inativado é rejeitado com 401",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status é 401 Unauthorized após inativação', function () {",
+              "    pm.response.to.have.status(401);",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{caixaToken}}"
           }
         ],
         "url": {

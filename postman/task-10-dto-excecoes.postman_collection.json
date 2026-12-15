@@ -1,309 +1,422 @@
 {
-  "info": {
-    "name": "SGCR - Task 10 - DTOs e Exceções Globais",
-    "description": "Validação ponta a ponta do GlobalExceptionHandler (400, 401, 404, 405), ErrorResponse padronizado e ausência de stackTrace (SEC-04).",
-    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
-  },
-  "variable": [
-    {
-      "key": "baseUrl",
-      "value": "http://localhost:8080",
-      "type": "string"
-    }
-  ],
-  "item": [
-    {
-      "name": "1. Bean Validation (@Valid) — Múltiplos Campos Inválidos no DTO (400)",
-      "event": [
-        {
-          "listen": "test",
-          "script": {
-            "type": "text/javascript",
-            "exec": [
-              "pm.test('Status é 400 Bad Request', function () {",
-              "    pm.response.to.have.status(400);",
-              "});",
-              "pm.test('ErrorResponse padronizado com fieldErrors detalhado e sem stackTrace', function () {",
-              "    const json = pm.response.json();",
-              "    const raw = pm.response.text();",
-              "    pm.expect(json).to.have.property('timestamp');",
-              "    pm.expect(json.status).to.eql(400);",
-              "    pm.expect(json.error).to.eql('Bad Request');",
-              "    pm.expect(json.path).to.eql('/produtos/save');",
-              "    pm.expect(json.message).to.include('nome');",
-              "    pm.expect(json.message).to.include('precoUnidade');",
-              "    pm.expect(json.fieldErrors).to.be.an('array').that.is.not.empty;",
-              "    const campos = json.fieldErrors.map(e => e.field);",
-              "    pm.expect(campos).to.include.members(['nome', 'precoUnidade', 'precoCusto', 'quantidadeEstoque']);",
-              "    pm.expect(json).to.not.have.property('stackTrace');",
-              "    pm.expect(raw).to.not.include('at br.com');",
-              "});"
-            ]
-          }
-        }
-      ],
-      "request": {
-        "method": "POST",
-        "header": [
-          {
-            "key": "Content-Type",
-            "value": "application/json"
-          }
-        ],
-        "body": {
-          "mode": "raw",
-          "raw": "{\n  \"nome\": \"\",\n  \"precoUnidade\": -10,\n  \"precoCusto\": -5,\n  \"quantidadeEstoque\": -1\n}"
-        },
-        "url": {
-          "raw": "{{baseUrl}}/produtos/save",
-          "host": ["{{baseUrl}}"],
-          "path": ["produtos", "save"]
-        }
-      }
-    },
-    {
-      "name": "2. JSON Malformado ou Enum Inválido — HttpMessageNotReadableException (400)",
-      "event": [
-        {
-          "listen": "test",
-          "script": {
-            "type": "text/javascript",
-            "exec": [
-              "pm.test('Status é 400 Bad Request', function () {",
-              "    pm.response.to.have.status(400);",
-              "});",
-              "pm.test('ErrorResponse padronizado para enum inválido sem stackTrace', function () {",
-              "    const json = pm.response.json();",
-              "    const raw = pm.response.text();",
-              "    pm.expect(json).to.have.property('timestamp');",
-              "    pm.expect(json.status).to.eql(400);",
-              "    pm.expect(json.error).to.eql('Bad Request');",
-              "    pm.expect(json.path).to.eql('/vendas/save');",
-              "    pm.expect(json.message).to.eql('Corpo da requisição JSON inválido ou com formato incorreto.');",
-              "    pm.expect(json).to.not.have.property('stackTrace');",
-              "    pm.expect(raw).to.not.include('at br.com');",
-              "});"
-            ]
-          }
-        }
-      ],
-      "request": {
-        "method": "POST",
-        "header": [
-          {
-            "key": "Content-Type",
-            "value": "application/json"
-          }
-        ],
-        "body": {
-          "mode": "raw",
-          "raw": "{\n  \"clienteId\": null,\n  \"formaPagamento\": \"CHEQUE_INVALIDO\",\n  \"itens\": []\n}"
-        },
-        "url": {
-          "raw": "{{baseUrl}}/vendas/save",
-          "host": ["{{baseUrl}}"],
-          "path": ["vendas", "save"]
-        }
-      }
-    },
-    {
-      "name": "3. Tipo Inválido em PathVariable — MethodArgumentTypeMismatchException (400)",
-      "event": [
-        {
-          "listen": "test",
-          "script": {
-            "type": "text/javascript",
-            "exec": [
-              "pm.test('Status é 400 Bad Request', function () {",
-              "    pm.response.to.have.status(400);",
-              "});",
-              "pm.test('ErrorResponse padronizado para tipo inválido sem stackTrace', function () {",
-              "    const json = pm.response.json();",
-              "    const raw = pm.response.text();",
-              "    pm.expect(json).to.have.property('timestamp');",
-              "    pm.expect(json.status).to.eql(400);",
-              "    pm.expect(json.error).to.eql('Bad Request');",
-              "    pm.expect(json.path).to.eql('/produtos/findbyid/nao-numerico');",
-              "    pm.expect(json.message).to.include(\"Parâmetro 'id' inválido\");",
-              "    pm.expect(json).to.not.have.property('stackTrace');",
-              "    pm.expect(raw).to.not.include('at br.com');",
-              "});"
-            ]
-          }
-        }
-      ],
-      "request": {
-        "method": "GET",
-        "header": [],
-        "url": {
-          "raw": "{{baseUrl}}/produtos/findbyid/nao-numerico",
-          "host": ["{{baseUrl}}"],
-          "path": ["produtos", "findbyid", "nao-numerico"]
-        }
-      }
-    },
-    {
-      "name": "4. Falha de Autenticação — AutenticacaoException (401)",
-      "event": [
-        {
-          "listen": "test",
-          "script": {
-            "type": "text/javascript",
-            "exec": [
-              "pm.test('Status é 401 Unauthorized', function () {",
-              "    pm.response.to.have.status(401);",
-              "});",
-              "pm.test('ErrorResponse padronizado para 401 sem senha e sem stackTrace', function () {",
-              "    const json = pm.response.json();",
-              "    const raw = pm.response.text();",
-              "    pm.expect(json).to.have.property('timestamp');",
-              "    pm.expect(json.status).to.eql(401);",
-              "    pm.expect(json.error).to.eql('Unauthorized');",
-              "    pm.expect(json.path).to.eql('/funcionarios/autenticar');",
-              "    pm.expect(json.message).to.eql('Credenciais inválidas. Verifique o usuário e a senha.');",
-              "    pm.expect(json).to.not.have.property('senha');",
-              "    pm.expect(json).to.not.have.property('stackTrace');",
-              "    pm.expect(raw).to.not.include('at br.com');",
-              "});"
-            ]
-          }
-        }
-      ],
-      "request": {
-        "method": "POST",
-        "header": [
-          {
-            "key": "Content-Type",
-            "value": "application/json"
-          }
-        ],
-        "body": {
-          "mode": "raw",
-          "raw": "{\n  \"username\": \"usuario.inexistente.teste\",\n  \"senha\": \"errada\"\n}"
-        },
-        "url": {
-          "raw": "{{baseUrl}}/funcionarios/autenticar",
-          "host": ["{{baseUrl}}"],
-          "path": ["funcionarios", "autenticar"]
-        }
-      }
-    },
-    {
-      "name": "5. Recurso de Domínio Inexistente — RecursoNaoEncontradoException (404)",
-      "event": [
-        {
-          "listen": "test",
-          "script": {
-            "type": "text/javascript",
-            "exec": [
-              "pm.test('Status é 404 Not Found', function () {",
-              "    pm.response.to.have.status(404);",
-              "});",
-              "pm.test('ErrorResponse padronizado para 404 sem stackTrace', function () {",
-              "    const json = pm.response.json();",
-              "    const raw = pm.response.text();",
-              "    pm.expect(json).to.have.property('timestamp');",
-              "    pm.expect(json.status).to.eql(404);",
-              "    pm.expect(json.error).to.eql('Not Found');",
-              "    pm.expect(json.path).to.eql('/categorias/findbyid/999999');",
-              "    pm.expect(json.message).to.include('Categoria não encontrada');",
-              "    pm.expect(json).to.not.have.property('stackTrace');",
-              "    pm.expect(raw).to.not.include('at br.com');",
-              "});"
-            ]
-          }
-        }
-      ],
-      "request": {
-        "method": "GET",
-        "header": [],
-        "url": {
-          "raw": "{{baseUrl}}/categorias/findbyid/999999",
-          "host": ["{{baseUrl}}"],
-          "path": ["categorias", "findbyid", "999999"]
-        }
-      }
-    },
-    {
-      "name": "6. Violação de Regra de Negócio — RegraNegocioException (400)",
-      "event": [
-        {
-          "listen": "test",
-          "script": {
-            "type": "text/javascript",
-            "exec": [
-              "pm.test('Status é 400 Bad Request', function () {",
-              "    pm.response.to.have.status(400);",
-              "});",
-              "pm.test('ErrorResponse padronizado para RegraNegocioException sem stackTrace', function () {",
-              "    const json = pm.response.json();",
-              "    const raw = pm.response.text();",
-              "    pm.expect(json).to.have.property('timestamp');",
-              "    pm.expect(json.status).to.eql(400);",
-              "    pm.expect(json.error).to.eql('Bad Request');",
-              "    pm.expect(json.path).to.eql('/vendas/save');",
-              "    pm.expect(json.message).to.include('Vendas na modalidade FIADO exigem um cliente cadastrado');",
-              "    pm.expect(json).to.not.have.property('stackTrace');",
-              "    pm.expect(raw).to.not.include('at br.com');",
-              "});"
-            ]
-          }
-        }
-      ],
-      "request": {
-        "method": "POST",
-        "header": [
-          {
-            "key": "Content-Type",
-            "value": "application/json"
-          }
-        ],
-        "body": {
-          "mode": "raw",
-          "raw": "{\n  \"clienteId\": null,\n  \"formaPagamento\": \"FIADO\",\n  \"itens\": [\n    {\n      \"produtoId\": 1,\n      \"quantidade\": 1\n    }\n  ]\n}"
-        },
-        "url": {
-          "raw": "{{baseUrl}}/vendas/save",
-          "host": ["{{baseUrl}}"],
-          "path": ["vendas", "save"]
-        }
-      }
-    },
-    {
-      "name": "7. Método HTTP Não Suportado — HttpRequestMethodNotSupportedException (405)",
-      "event": [
-        {
-          "listen": "test",
-          "script": {
-            "type": "text/javascript",
-            "exec": [
-              "pm.test('Status é 405 Method Not Allowed', function () {",
-              "    pm.response.to.have.status(405);",
-              "});",
-              "pm.test('ErrorResponse padronizado para 405 sem stackTrace', function () {",
-              "    const json = pm.response.json();",
-              "    const raw = pm.response.text();",
-              "    pm.expect(json).to.have.property('timestamp');",
-              "    pm.expect(json.status).to.eql(405);",
-              "    pm.expect(json.error).to.eql('Method Not Allowed');",
-              "    pm.expect(json.path).to.eql('/vendas/findall');",
-              "    pm.expect(json.message).to.include('DELETE');",
-              "    pm.expect(json).to.not.have.property('stackTrace');",
-              "    pm.expect(raw).to.not.include('at br.com');",
-              "});"
-            ]
-          }
-        }
-      ],
-      "request": {
-        "method": "DELETE",
-        "header": [],
-        "url": {
-          "raw": "{{baseUrl}}/vendas/findall",
-          "host": ["{{baseUrl}}"],
-          "path": ["vendas", "findall"]
-        }
-      }
-    }
-  ]
+    "info":  {
+                 "name":  "SGCR - Task 10 - DTOs e Exceções Globais",
+                 "description":  "Validação ponta a ponta do GlobalExceptionHandler (400, 401, 404, 405), ErrorResponse padronizado e ausência de stackTrace (SEC-04).",
+                 "schema":  "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+             },
+    "variable":  [
+                     {
+                         "key":  "baseUrl",
+                         "value":  "http://localhost:8080",
+                         "type":  "string"
+                     },
+                     {
+                         "key":  "token",
+                         "value":  "",
+                         "type":  "string"
+                     }
+                 ],
+    "item":  [
+                 {
+                     "name":  "0. Autenticar Admin e capturar JWT (200)",
+                     "event":  [
+                                   {
+                                       "listen":  "test",
+                                       "script":  {
+                                                      "type":  "text/javascript",
+                                                      "exec":  [
+                                                                   "pm.test(\u0027Status é 200 OK\u0027, function () {",
+                                                                   "    pm.response.to.have.status(200);",
+                                                                   "});",
+                                                                   "const json = pm.response.json();",
+                                                                   "pm.test(\u0027Token JWT retornado\u0027, function () {",
+                                                                   "    pm.expect(json.token).to.be.a(\u0027string\u0027).and.not.be.empty;",
+                                                                   "});",
+                                                                   "pm.collectionVariables.set(\u0027token\u0027, json.token);"
+                                                               ]
+                                                  }
+                                   }
+                               ],
+                     "request":  {
+                                     "auth":  {
+                                                  "type":  "noauth"
+                                              },
+                                     "method":  "POST",
+                                     "header":  [
+                                                    {
+                                                        "key":  "Content-Type",
+                                                        "value":  "application/json"
+                                                    }
+                                                ],
+                                     "body":  {
+                                                  "mode":  "raw",
+                                                  "raw":  "{\n  \"username\": \"admin\",\n  \"senha\": \"1234\"\n}",
+                                                  "options":  {
+                                                                  "raw":  {
+                                                                              "language":  "json"
+                                                                          }
+                                                              }
+                                              },
+                                     "url":  {
+                                                 "raw":  "{{baseUrl}}/funcionarios/autenticar",
+                                                 "host":  [
+                                                              "{{baseUrl}}"
+                                                          ],
+                                                 "path":  [
+                                                              "funcionarios",
+                                                              "autenticar"
+                                                          ]
+                                             }
+                                 }
+                 },
+                 {
+                     "name":  "1. Bean Validation (@Valid) — Múltiplos Campos Inválidos no DTO (400)",
+                     "event":  [
+                                   {
+                                       "listen":  "test",
+                                       "script":  {
+                                                      "type":  "text/javascript",
+                                                      "exec":  [
+                                                                   "pm.test(\u0027Status é 400 Bad Request\u0027, function () {",
+                                                                   "    pm.response.to.have.status(400);",
+                                                                   "});",
+                                                                   "pm.test(\u0027ErrorResponse padronizado com fieldErrors detalhado e sem stackTrace\u0027, function () {",
+                                                                   "    const json = pm.response.json();",
+                                                                   "    const raw = pm.response.text();",
+                                                                   "    pm.expect(json).to.have.property(\u0027timestamp\u0027);",
+                                                                   "    pm.expect(json.status).to.eql(400);",
+                                                                   "    pm.expect(json.error).to.eql(\u0027Bad Request\u0027);",
+                                                                   "    pm.expect(json.path).to.eql(\u0027/produtos/save\u0027);",
+                                                                   "    pm.expect(json.message).to.include(\u0027nome\u0027);",
+                                                                   "    pm.expect(json.message).to.include(\u0027precoUnidade\u0027);",
+                                                                   "    pm.expect(json.fieldErrors).to.be.an(\u0027array\u0027).that.is.not.empty;",
+                                                                   "    const campos = json.fieldErrors.map(e =\u003e e.field);",
+                                                                   "    pm.expect(campos).to.include.members([\u0027nome\u0027, \u0027precoUnidade\u0027, \u0027precoCusto\u0027, \u0027quantidadeEstoque\u0027]);",
+                                                                   "    pm.expect(json).to.not.have.property(\u0027stackTrace\u0027);",
+                                                                   "    pm.expect(raw).to.not.include(\u0027at br.com\u0027);",
+                                                                   "});"
+                                                               ]
+                                                  }
+                                   }
+                               ],
+                     "request":  {
+                                     "method":  "POST",
+                                     "header":  [
+                                                    {
+                                                        "key":  "Content-Type",
+                                                        "value":  "application/json"
+                                                    }
+                                                ],
+                                     "body":  {
+                                                  "mode":  "raw",
+                                                  "raw":  "{\n  \"nome\": \"\",\n  \"precoUnidade\": -10,\n  \"precoCusto\": -5,\n  \"quantidadeEstoque\": -1\n}"
+                                              },
+                                     "url":  {
+                                                 "raw":  "{{baseUrl}}/produtos/save",
+                                                 "host":  [
+                                                              "{{baseUrl}}"
+                                                          ],
+                                                 "path":  [
+                                                              "produtos",
+                                                              "save"
+                                                          ]
+                                             }
+                                 }
+                 },
+                 {
+                     "name":  "2. JSON Malformado ou Enum Inválido — HttpMessageNotReadableException (400)",
+                     "event":  [
+                                   {
+                                       "listen":  "test",
+                                       "script":  {
+                                                      "type":  "text/javascript",
+                                                      "exec":  [
+                                                                   "pm.test(\u0027Status é 400 Bad Request\u0027, function () {",
+                                                                   "    pm.response.to.have.status(400);",
+                                                                   "});",
+                                                                   "pm.test(\u0027ErrorResponse padronizado para enum inválido sem stackTrace\u0027, function () {",
+                                                                   "    const json = pm.response.json();",
+                                                                   "    const raw = pm.response.text();",
+                                                                   "    pm.expect(json).to.have.property(\u0027timestamp\u0027);",
+                                                                   "    pm.expect(json.status).to.eql(400);",
+                                                                   "    pm.expect(json.error).to.eql(\u0027Bad Request\u0027);",
+                                                                   "    pm.expect(json.path).to.eql(\u0027/vendas/save\u0027);",
+                                                                   "    pm.expect(json.message).to.eql(\u0027Corpo da requisição JSON inválido ou com formato incorreto.\u0027);",
+                                                                   "    pm.expect(json).to.not.have.property(\u0027stackTrace\u0027);",
+                                                                   "    pm.expect(raw).to.not.include(\u0027at br.com\u0027);",
+                                                                   "});"
+                                                               ]
+                                                  }
+                                   }
+                               ],
+                     "request":  {
+                                     "method":  "POST",
+                                     "header":  [
+                                                    {
+                                                        "key":  "Content-Type",
+                                                        "value":  "application/json"
+                                                    }
+                                                ],
+                                     "body":  {
+                                                  "mode":  "raw",
+                                                  "raw":  "{\n  \"clienteId\": null,\n  \"formaPagamento\": \"CHEQUE_INVALIDO\",\n  \"itens\": []\n}"
+                                              },
+                                     "url":  {
+                                                 "raw":  "{{baseUrl}}/vendas/save",
+                                                 "host":  [
+                                                              "{{baseUrl}}"
+                                                          ],
+                                                 "path":  [
+                                                              "vendas",
+                                                              "save"
+                                                          ]
+                                             }
+                                 }
+                 },
+                 {
+                     "name":  "3. Tipo Inválido em PathVariable — MethodArgumentTypeMismatchException (400)",
+                     "event":  [
+                                   {
+                                       "listen":  "test",
+                                       "script":  {
+                                                      "type":  "text/javascript",
+                                                      "exec":  [
+                                                                   "pm.test(\u0027Status é 400 Bad Request\u0027, function () {",
+                                                                   "    pm.response.to.have.status(400);",
+                                                                   "});",
+                                                                   "pm.test(\u0027ErrorResponse padronizado para tipo inválido sem stackTrace\u0027, function () {",
+                                                                   "    const json = pm.response.json();",
+                                                                   "    const raw = pm.response.text();",
+                                                                   "    pm.expect(json).to.have.property(\u0027timestamp\u0027);",
+                                                                   "    pm.expect(json.status).to.eql(400);",
+                                                                   "    pm.expect(json.error).to.eql(\u0027Bad Request\u0027);",
+                                                                   "    pm.expect(json.path).to.eql(\u0027/produtos/findbyid/nao-numerico\u0027);",
+                                                                   "    pm.expect(json.message).to.include(\"Parâmetro \u0027id\u0027 inválido\");",
+                                                                   "    pm.expect(json).to.not.have.property(\u0027stackTrace\u0027);",
+                                                                   "    pm.expect(raw).to.not.include(\u0027at br.com\u0027);",
+                                                                   "});"
+                                                               ]
+                                                  }
+                                   }
+                               ],
+                     "request":  {
+                                     "method":  "GET",
+                                     "header":  [
+
+                                                ],
+                                     "url":  {
+                                                 "raw":  "{{baseUrl}}/produtos/findbyid/nao-numerico",
+                                                 "host":  [
+                                                              "{{baseUrl}}"
+                                                          ],
+                                                 "path":  [
+                                                              "produtos",
+                                                              "findbyid",
+                                                              "nao-numerico"
+                                                          ]
+                                             }
+                                 }
+                 },
+                 {
+                     "name":  "4. Falha de Autenticação — AutenticacaoException (401)",
+                     "event":  [
+                                   {
+                                       "listen":  "test",
+                                       "script":  {
+                                                      "type":  "text/javascript",
+                                                      "exec":  [
+                                                                   "pm.test(\u0027Status é 401 Unauthorized\u0027, function () {",
+                                                                   "    pm.response.to.have.status(401);",
+                                                                   "});",
+                                                                   "pm.test(\u0027ErrorResponse padronizado para 401 sem senha e sem stackTrace\u0027, function () {",
+                                                                   "    const json = pm.response.json();",
+                                                                   "    const raw = pm.response.text();",
+                                                                   "    pm.expect(json).to.have.property(\u0027timestamp\u0027);",
+                                                                   "    pm.expect(json.status).to.eql(401);",
+                                                                   "    pm.expect(json.error).to.eql(\u0027Unauthorized\u0027);",
+                                                                   "    pm.expect(json.path).to.eql(\u0027/funcionarios/autenticar\u0027);",
+                                                                   "    pm.expect(json.message).to.eql(\u0027Credenciais inválidas. Verifique o usuário e a senha.\u0027);",
+                                                                   "    pm.expect(json).to.not.have.property(\u0027senha\u0027);",
+                                                                   "    pm.expect(json).to.not.have.property(\u0027stackTrace\u0027);",
+                                                                   "    pm.expect(raw).to.not.include(\u0027at br.com\u0027);",
+                                                                   "});"
+                                                               ]
+                                                  }
+                                   }
+                               ],
+                     "request":  {
+                                     "method":  "POST",
+                                     "header":  [
+                                                    {
+                                                        "key":  "Content-Type",
+                                                        "value":  "application/json"
+                                                    }
+                                                ],
+                                     "body":  {
+                                                  "mode":  "raw",
+                                                  "raw":  "{\n  \"username\": \"usuario.inexistente.teste\",\n  \"senha\": \"errada\"\n}"
+                                              },
+                                     "url":  {
+                                                 "raw":  "{{baseUrl}}/funcionarios/autenticar",
+                                                 "host":  [
+                                                              "{{baseUrl}}"
+                                                          ],
+                                                 "path":  [
+                                                              "funcionarios",
+                                                              "autenticar"
+                                                          ]
+                                             },
+                                     "auth":  {
+                                                  "type":  "noauth"
+                                              }
+                                 }
+                 },
+                 {
+                     "name":  "5. Recurso de Domínio Inexistente — RecursoNaoEncontradoException (404)",
+                     "event":  [
+                                   {
+                                       "listen":  "test",
+                                       "script":  {
+                                                      "type":  "text/javascript",
+                                                      "exec":  [
+                                                                   "pm.test(\u0027Status é 404 Not Found\u0027, function () {",
+                                                                   "    pm.response.to.have.status(404);",
+                                                                   "});",
+                                                                   "pm.test(\u0027ErrorResponse padronizado para 404 sem stackTrace\u0027, function () {",
+                                                                   "    const json = pm.response.json();",
+                                                                   "    const raw = pm.response.text();",
+                                                                   "    pm.expect(json).to.have.property(\u0027timestamp\u0027);",
+                                                                   "    pm.expect(json.status).to.eql(404);",
+                                                                   "    pm.expect(json.error).to.eql(\u0027Not Found\u0027);",
+                                                                   "    pm.expect(json.path).to.eql(\u0027/categorias/findbyid/999999\u0027);",
+                                                                   "    pm.expect(json.message).to.include(\u0027Categoria não encontrada\u0027);",
+                                                                   "    pm.expect(json).to.not.have.property(\u0027stackTrace\u0027);",
+                                                                   "    pm.expect(raw).to.not.include(\u0027at br.com\u0027);",
+                                                                   "});"
+                                                               ]
+                                                  }
+                                   }
+                               ],
+                     "request":  {
+                                     "method":  "GET",
+                                     "header":  [
+
+                                                ],
+                                     "url":  {
+                                                 "raw":  "{{baseUrl}}/categorias/findbyid/999999",
+                                                 "host":  [
+                                                              "{{baseUrl}}"
+                                                          ],
+                                                 "path":  [
+                                                              "categorias",
+                                                              "findbyid",
+                                                              "999999"
+                                                          ]
+                                             }
+                                 }
+                 },
+                 {
+                     "name":  "6. Violação de Regra de Negócio — RegraNegocioException (400)",
+                     "event":  [
+                                   {
+                                       "listen":  "test",
+                                       "script":  {
+                                                      "type":  "text/javascript",
+                                                      "exec":  [
+                                                                   "pm.test(\u0027Status é 400 Bad Request\u0027, function () {",
+                                                                   "    pm.response.to.have.status(400);",
+                                                                   "});",
+                                                                   "pm.test(\u0027ErrorResponse padronizado para RegraNegocioException sem stackTrace\u0027, function () {",
+                                                                   "    const json = pm.response.json();",
+                                                                   "    const raw = pm.response.text();",
+                                                                   "    pm.expect(json).to.have.property(\u0027timestamp\u0027);",
+                                                                   "    pm.expect(json.status).to.eql(400);",
+                                                                   "    pm.expect(json.error).to.eql(\u0027Bad Request\u0027);",
+                                                                   "    pm.expect(json.path).to.eql(\u0027/vendas/save\u0027);",
+                                                                   "    pm.expect(json.message).to.include(\u0027Vendas na modalidade FIADO exigem um cliente cadastrado\u0027);",
+                                                                   "    pm.expect(json).to.not.have.property(\u0027stackTrace\u0027);",
+                                                                   "    pm.expect(raw).to.not.include(\u0027at br.com\u0027);",
+                                                                   "});"
+                                                               ]
+                                                  }
+                                   }
+                               ],
+                     "request":  {
+                                     "method":  "POST",
+                                     "header":  [
+                                                    {
+                                                        "key":  "Content-Type",
+                                                        "value":  "application/json"
+                                                    }
+                                                ],
+                                     "body":  {
+                                                  "mode":  "raw",
+                                                  "raw":  "{\n  \"clienteId\": null,\n  \"formaPagamento\": \"FIADO\",\n  \"itens\": [\n    {\n      \"produtoId\": 1,\n      \"quantidade\": 1\n    }\n  ]\n}"
+                                              },
+                                     "url":  {
+                                                 "raw":  "{{baseUrl}}/vendas/save",
+                                                 "host":  [
+                                                              "{{baseUrl}}"
+                                                          ],
+                                                 "path":  [
+                                                              "vendas",
+                                                              "save"
+                                                          ]
+                                             }
+                                 }
+                 },
+                 {
+                     "name":  "7. Método HTTP Não Suportado — HttpRequestMethodNotSupportedException (405)",
+                     "event":  [
+                                   {
+                                       "listen":  "test",
+                                       "script":  {
+                                                      "type":  "text/javascript",
+                                                      "exec":  [
+                                                                   "pm.test(\u0027Status é 405 Method Not Allowed\u0027, function () {",
+                                                                   "    pm.response.to.have.status(405);",
+                                                                   "});",
+                                                                   "pm.test(\u0027ErrorResponse padronizado para 405 sem stackTrace\u0027, function () {",
+                                                                   "    const json = pm.response.json();",
+                                                                   "    const raw = pm.response.text();",
+                                                                   "    pm.expect(json).to.have.property(\u0027timestamp\u0027);",
+                                                                   "    pm.expect(json.status).to.eql(405);",
+                                                                   "    pm.expect(json.error).to.eql(\u0027Method Not Allowed\u0027);",
+                                                                   "    pm.expect(json.path).to.eql(\u0027/vendas/findall\u0027);",
+                                                                   "    pm.expect(json.message).to.include(\u0027DELETE\u0027);",
+                                                                   "    pm.expect(json).to.not.have.property(\u0027stackTrace\u0027);",
+                                                                   "    pm.expect(raw).to.not.include(\u0027at br.com\u0027);",
+                                                                   "});"
+                                                               ]
+                                                  }
+                                   }
+                               ],
+                     "request":  {
+                                     "method":  "DELETE",
+                                     "header":  [
+
+                                                ],
+                                     "url":  {
+                                                 "raw":  "{{baseUrl}}/vendas/findall",
+                                                 "host":  [
+                                                              "{{baseUrl}}"
+                                                          ],
+                                                 "path":  [
+                                                              "vendas",
+                                                              "findall"
+                                                          ]
+                                             }
+                                 }
+                 }
+             ],
+    "auth":  {
+                 "type":  "bearer",
+                 "bearer":  [
+                                {
+                                    "key":  "token",
+                                    "value":  "{{token}}",
+                                    "type":  "string"
+                                }
+                            ]
+             }
 }

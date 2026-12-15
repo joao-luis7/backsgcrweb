@@ -1,0 +1,213 @@
+{
+  "info": {
+    "name": "SGCR - Task JWT Auth (PB-01)",
+    "description": "Valida autenticação JWT, BCrypt e proteção 401 Unauthorized em rotas protegidas.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:8080",
+      "type": "string"
+    },
+    {
+      "key": "adminToken",
+      "value": "",
+      "type": "string"
+    }
+  ],
+  "item": [
+    {
+      "name": "1. Autenticar Admin com BCrypt e gerar JWT (200)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status é 200 OK', function () {",
+              "    pm.response.to.have.status(200);",
+              "});",
+              "const json = pm.response.json();",
+              "pm.test('Retorna AuthResponseDTO válido sem senha', function () {",
+              "    pm.expect(json.token).to.be.a('string').and.not.be.empty;",
+              "    pm.expect(json.tipo).to.eql('Bearer');",
+              "    pm.expect(json.expiraEmMs).to.be.a('number').and.above(0);",
+              "    pm.expect(json.funcionario).to.be.an('object');",
+              "    pm.expect(json.funcionario.id).to.be.a('number');",
+              "    pm.expect(json.funcionario.username).to.eql('admin');",
+              "    pm.expect(json.funcionario.perfil).to.eql('ADMIN');",
+              "    pm.expect(json.funcionario).to.not.have.property('senha');",
+              "});",
+              "pm.collectionVariables.set('adminToken', json.token);"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"username\": \"admin\",\n  \"senha\": \"1234\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "{{baseUrl}}/funcionarios/autenticar",
+          "host": ["{{baseUrl}}"],
+          "path": ["funcionarios", "autenticar"]
+        }
+      }
+    },
+    {
+      "name": "2. Acessar rota protegida sem token (401)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status é 401 Unauthorized', function () {",
+              "    pm.response.to.have.status(401);",
+              "});",
+              "const json = pm.response.json();",
+              "pm.test('Retorna ErrorResponse padronizado', function () {",
+              "    pm.expect(json.status).to.eql(401);",
+              "    pm.expect(json.error).to.eql('Unauthorized');",
+              "    pm.expect(json.message).to.be.a('string').and.not.be.empty;",
+              "    pm.expect(json.path).to.eql('/dashboard/resumo');",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/dashboard/resumo",
+          "host": ["{{baseUrl}}"],
+          "path": ["dashboard", "resumo"]
+        }
+      }
+    },
+    {
+      "name": "3. Acessar rota protegida com token inválido (401)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status é 401 Unauthorized', function () {",
+              "    pm.response.to.have.status(401);",
+              "});",
+              "const json = pm.response.json();",
+              "pm.test('Retorna ErrorResponse padronizado', function () {",
+              "    pm.expect(json.status).to.eql(401);",
+              "    pm.expect(json.error).to.eql('Unauthorized');",
+              "    pm.expect(json.path).to.eql('/dashboard/resumo');",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer token.invalido.aqui"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/dashboard/resumo",
+          "host": ["{{baseUrl}}"],
+          "path": ["dashboard", "resumo"]
+        }
+      }
+    },
+    {
+      "name": "4. Falha de login com credenciais incorretas (401)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status é 401 Unauthorized', function () {",
+              "    pm.response.to.have.status(401);",
+              "});",
+              "const json = pm.response.json();",
+              "pm.test('Mensagem uniforme SEC-04', function () {",
+              "    pm.expect(json.message).to.eql('Credenciais inválidas. Verifique o usuário e a senha.');",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"username\": \"admin\",\n  \"senha\": \"senha-errada\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "{{baseUrl}}/funcionarios/autenticar",
+          "host": ["{{baseUrl}}"],
+          "path": ["funcionarios", "autenticar"]
+        }
+      }
+    },
+    {
+      "name": "5. Acessar rota protegida com Bearer token válido (200)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status é 200 OK', function () {",
+              "    pm.response.to.have.status(200);",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{adminToken}}"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/dashboard/resumo",
+          "host": ["{{baseUrl}}"],
+          "path": ["dashboard", "resumo"]
+        }
+      }
+    }
+  ]
+}

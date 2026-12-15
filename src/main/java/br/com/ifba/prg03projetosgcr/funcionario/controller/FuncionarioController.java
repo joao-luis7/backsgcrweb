@@ -1,5 +1,6 @@
 package br.com.ifba.prg03projetosgcr.funcionario.controller;
 
+import br.com.ifba.prg03projetosgcr.funcionario.dto.AuthResponseDTO;
 import br.com.ifba.prg03projetosgcr.funcionario.dto.FuncionarioRequestDTO;
 import br.com.ifba.prg03projetosgcr.funcionario.dto.FuncionarioResponseDTO;
 import br.com.ifba.prg03projetosgcr.funcionario.dto.FuncionarioUpdateRequestDTO;
@@ -7,6 +8,7 @@ import br.com.ifba.prg03projetosgcr.funcionario.dto.LoginRequestDTO;
 import br.com.ifba.prg03projetosgcr.funcionario.entity.Funcionario;
 import br.com.ifba.prg03projetosgcr.funcionario.service.FuncionarioService;
 import br.com.ifba.prg03projetosgcr.infrastructure.mapper.ObjectMapperUtil;
+import br.com.ifba.prg03projetosgcr.infrastructure.security.JwtService;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Positive;
 import java.util.List;
@@ -41,6 +43,7 @@ public class FuncionarioController {
 
     private final FuncionarioService funcionarioService;
     private final ObjectMapperUtil objectMapperUtil;
+    private final JwtService jwtService;
 
     /**
      * @author João Luis
@@ -53,10 +56,16 @@ public class FuncionarioController {
     @PostMapping(path = "/autenticar",
             consumes = MediaType.APPLICATION_JSON_VALUE,
             produces = MediaType.APPLICATION_JSON_VALUE)
-    public ResponseEntity<FuncionarioResponseDTO> autenticar(@Valid @RequestBody LoginRequestDTO dto) {
+    public ResponseEntity<AuthResponseDTO> autenticar(@Valid @RequestBody LoginRequestDTO dto) {
         log.debug("Requisição de autenticação recebida no controller para o username: {}", dto.username());
         Funcionario autenticado = funcionarioService.autenticar(dto.username(), dto.senha());
-        return ResponseEntity.status(HttpStatus.OK).body(FuncionarioResponseDTO.fromEntity(autenticado));
+        String token = jwtService.gerarToken(autenticado);
+        AuthResponseDTO resposta = AuthResponseDTO.bearer(
+                token,
+                jwtService.getExpirationMs(),
+                FuncionarioResponseDTO.fromEntity(autenticado)
+        );
+        return ResponseEntity.status(HttpStatus.OK).body(resposta);
     }
 
     /**

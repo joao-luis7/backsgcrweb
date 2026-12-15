@@ -9,10 +9,12 @@ import br.com.ifba.prg03projetosgcr.infrastructure.exception.RegraNegocioExcepti
 import br.com.ifba.prg03projetosgcr.util.ValidatorUtil;
 import jakarta.persistence.EntityManager;
 import java.util.List;
+import java.util.regex.Pattern;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.boot.context.event.ApplicationReadyEvent;
 import org.springframework.context.event.EventListener;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -26,13 +28,16 @@ import org.springframework.transaction.annotation.Transactional;
 @Service
 public class FuncionarioServiceImpl implements FuncionarioService {
 
+    private static final Pattern BCRYPT_HASH_PATTERN = Pattern.compile("^\\$2[aby]\\$\\d{2}\\$.{53}$");
+
     private final FuncionarioRepository funcionarioRepository;
     private final ValidatorUtil validatorUtil;
     private final EntityManager entityManager;
+    private final PasswordEncoder passwordEncoder;
 
     /**
-     * Seeder inicial do MVP: executa após o contexto e os proxies transacionais AOP
-     * estarem prontos, garantindo criação atômica do administrador padrão caso a tabela esteja vazia.
+     * Seeder inicial do MVP e migração automática idempotente de senhas legadas em texto plano para BCrypt.
+     * Executa após o contexto e os proxies transacionais AOP estarem prontos.
      */
     @EventListener(ApplicationReadyEvent.class)
     @Transactional(rollbackFor = Exception.class)
@@ -43,12 +48,26 @@ public class FuncionarioServiceImpl implements FuncionarioService {
             Funcionario admin = new Funcionario();
             admin.setNome("Administrador Sistema");
             admin.setUsername("admin");
-            admin.setSenha("1234");
+            admin.setSenha(passwordEncoder.encode("1234"));
             admin.setPerfil(PerfilAcesso.ADMIN);
             admin.setAtivo(true);
 
             funcionarioRepository.save(admin);
             log.info("Funcionário Admin padrão criado com sucesso (username: admin).");
+            return;
+        }
+
+        List<Funcionario> funcionarios = funcionarioRepository.findAll();
+        int migrados = 0;
+        for (Funcionario funcionario : funcionarios) {
+            if (!ehHashBcrypt(funcionario.getSenha())) {
+                funcionario.setSenha(passwordEncoder.encode(funcionario.getSenha()));
+                funcionarioRepository.save(funcionario);
+                migrados++;
+            }
+        }
+        if (migrados > 0) {
+            log.info("Migração BCrypt concluída: {} funcionário(s) atualizado(s).", migrados);
         }
     }
 
@@ -71,7 +90,7 @@ public class FuncionarioServiceImpl implements FuncionarioService {
             throw new AutenticacaoException("Usuário inativo. Entre em contato com a administração.");
         }
 
-        if (!funcionario.getSenha().equals(senha)) {
+        if (!passwordEncoder.matches(senha, funcionario.getSenha())) {
             log.warn("Tentativa de login falhou: Senha incorreta. Username: {}", username);
             throw new AutenticacaoException("Credenciais inválidas. Verifique o usuário e a senha.");
         }
@@ -91,6 +110,10 @@ public class FuncionarioServiceImpl implements FuncionarioService {
                 && funcionarioRepository.findByUsername(funcionario.getUsername()).isPresent()) {
             log.warn("Tentativa de cadastro com username já existente: {}", funcionario.getUsername());
             throw new RegraNegocioException("Já existe um funcionário cadastrado com este username.");
+        }
+
+        if (!ehHashBcrypt(funcionario.getSenha())) {
+            funcionario.setSenha(passwordEncoder.encode(funcionario.getSenha()));
         }
 
         funcionarioRepository.save(funcionario);
@@ -144,6 +167,10 @@ public class FuncionarioServiceImpl implements FuncionarioService {
                     throw new RegraNegocioException("Já existe um funcionário cadastrado com este username.");
                 });
 
+        if (!ehHashBcrypt(funcionario.getSenha())) {
+            funcionario.setSenha(passwordEncoder.encode(funcionario.getSenha()));
+        }
+
         Funcionario atualizado = funcionarioRepository.save(funcionario);
         log.info("Funcionário ID {} atualizado com sucesso.", atualizado.getId());
         return atualizado;
@@ -170,5 +197,9 @@ public class FuncionarioServiceImpl implements FuncionarioService {
             log.warn("Tentativa de salvar funcionário sem perfil de acesso definido.");
             throw new RegraNegocioException("O perfil de acesso do funcionário é obrigatório.");
         }
+    }
+
+    private boolean ehHashBcrypt(String senha) {
+        return senha != null && BCRYPT_HASH_PATTERN.matcher(senha).matches();
     }
 }

@@ -107,6 +107,12 @@ class SecurityRbacWebTest {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{}"))
                 .andExpect(status().isForbidden());
+
+        mockMvc.perform(get("/relatorios/resumo")
+                        .with(user("caixa").roles("CAIXA"))
+                        .param("dataInicio", "2026-12-01")
+                        .param("dataFim", "2026-12-15"))
+                .andExpect(status().isForbidden());
     }
 
     @Test

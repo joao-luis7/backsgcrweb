@@ -1,494 +1,648 @@
 {
-  "info": {
-    "name": "SGCR - Task 04 - Clientes",
-    "description": "Roteiro de testes REST do módulo Cliente (/clientes).",
-    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
-  },
-  "variable": [
-    {
-      "key": "baseUrl",
-      "value": "http://localhost:8080",
-      "type": "string"
-    },
-    {
-      "key": "clienteId",
-      "value": "1",
-      "type": "string"
-    },
-    {
-      "key": "enderecoId",
-      "value": "1",
-      "type": "string"
-    }
-  ],
-  "item": [
-    {
-      "name": "1. Cadastrar Cliente com Endereço (201)",
-      "event": [
-        {
-          "listen": "test",
-          "script": {
-            "type": "text/javascript",
-            "exec": [
-              "pm.test('Status é 201 Created', function () {",
-              "    pm.response.to.have.status(201);",
-              "});",
-              "const json = pm.response.json();",
-              "pm.test('Retorna id, saldoDevedor = 0.0 e ativo = true', function () {",
-              "    pm.expect(json.id).to.be.a('number').and.not.eql(99999);",
-              "    pm.expect(json.saldoDevedor).to.eql(0);",
-              "    pm.expect(json.ativo).to.eql(true);",
-              "    pm.expect(json.endereco).to.be.an('object');",
-              "    pm.expect(json.endereco.id).to.be.a('number');",
-              "});",
-              "pm.collectionVariables.set('clienteId', json.id);",
-              "pm.collectionVariables.set('enderecoId', json.endereco.id);"
-            ]
-          }
-        }
-      ],
-      "request": {
-        "method": "POST",
-        "header": [
-          {
-            "key": "Content-Type",
-            "value": "application/json"
-          }
-        ],
-        "body": {
-          "mode": "raw",
-          "raw": "{\n  \"id\": 99999,\n  \"saldoDevedor\": 5000,\n  \"nome\": \"Maria Oliveira\",\n  \"telefone\": \"77999887766\",\n  \"endereco\": {\n    \"bairro\": \"Centro\",\n    \"rua\": \"Rua Rui Barbosa\",\n    \"numero\": \"120\",\n    \"pontoReferencia\": \"Próximo à praça\"\n  }\n}",
-          "options": {
-            "raw": {
-              "language": "json"
-            }
-          }
-        },
-        "url": {
-          "raw": "{{baseUrl}}/clientes/save",
-          "host": ["{{baseUrl}}"],
-          "path": ["clientes", "save"]
-        }
-      }
-    },
-    {
-      "name": "2. Cadastrar Cliente Inválido (400)",
-      "event": [
-        {
-          "listen": "test",
-          "script": {
-            "type": "text/javascript",
-            "exec": [
-              "pm.test('Status é 400 Bad Request', function () {",
-              "    pm.response.to.have.status(400);",
-              "});"
-            ]
-          }
-        }
-      ],
-      "request": {
-        "method": "POST",
-        "header": [
-          {
-            "key": "Content-Type",
-            "value": "application/json"
-          }
-        ],
-        "body": {
-          "mode": "raw",
-          "raw": "{\n  \"nome\": \"\",\n  \"telefone\": \"123\"\n}",
-          "options": {
-            "raw": {
-              "language": "json"
-            }
-          }
-        },
-        "url": {
-          "raw": "{{baseUrl}}/clientes/save",
-          "host": ["{{baseUrl}}"],
-          "path": ["clientes", "save"]
-        }
-      }
-    },
-    {
-      "name": "2b. Rejeitar Telefone Fora do Padrão de 11 Dígitos (400)",
-      "event": [
-        {
-          "listen": "test",
-          "script": {
-            "type": "text/javascript",
-            "exec": [
-              "pm.test('Status é 400 Bad Request', function () {",
-              "    pm.response.to.have.status(400);",
-              "});",
-              "pm.test('Valida mensagem de 11 dígitos no telefone', function () {",
-              "    const json = pm.response.json();",
-              "    pm.expect(json.status).to.eql(400);",
-              "    pm.expect(json.message).to.include('telefone');",
-              "    pm.expect(json.message).to.include('11 dígitos');",
-              "});"
-            ]
-          }
-        }
-      ],
-      "request": {
-        "method": "POST",
-        "header": [
-          {
-            "key": "Content-Type",
-            "value": "application/json"
-          }
-        ],
-        "body": {
-          "mode": "raw",
-          "raw": "{\n  \"nome\": \"Cliente Telefone Curto\",\n  \"telefone\": \"7799988\"\n}",
-          "options": {
-            "raw": {
-              "language": "json"
-            }
-          }
-        },
-        "url": {
-          "raw": "{{baseUrl}}/clientes/save",
-          "host": ["{{baseUrl}}"],
-          "path": ["clientes", "save"]
-        }
-      }
-    },
-    {
-      "name": "3. Listar Clientes Ativos (200)",
-      "event": [
-        {
-          "listen": "test",
-          "script": {
-            "type": "text/javascript",
-            "exec": [
-              "pm.test('Status é 200 OK', function () {",
-              "    pm.response.to.have.status(200);",
-              "});",
-              "const json = pm.response.json();",
-              "pm.test('Página contém apenas clientes ativos e metadados de paginação', function () {",
-              "    pm.expect(json.content).to.be.an('array').that.is.not.empty;",
-              "    json.content.forEach(item => pm.expect(item.ativo).to.eql(true));",
-              "    pm.expect(json).to.have.property('totalElements');",
-              "    pm.expect(json).to.have.property('totalPages');",
-              "    pm.expect(json).to.have.property('size');",
-              "    pm.expect(json).to.have.property('number');",
-              "});"
-            ]
-          }
-        }
-      ],
-      "request": {
-        "method": "GET",
-        "header": [],
-        "url": {
-          "raw": "{{baseUrl}}/clientes/findall",
-          "host": ["{{baseUrl}}"],
-          "path": ["clientes", "findall"]
-        }
-      }
-    },
-    {
-      "name": "4a. Buscar Cliente por ID Existente (200)",
-      "event": [
-        {
-          "listen": "test",
-          "script": {
-            "type": "text/javascript",
-            "exec": [
-              "pm.test('Status é 200 OK', function () {",
-              "    pm.response.to.have.status(200);",
-              "});",
-              "const json = pm.response.json();",
-              "pm.test('ID corresponde ao solicitado', function () {",
-              "    pm.expect(json.id).to.eql(Number(pm.collectionVariables.get('clienteId')));",
-              "});"
-            ]
-          }
-        }
-      ],
-      "request": {
-        "method": "GET",
-        "header": [],
-        "url": {
-          "raw": "{{baseUrl}}/clientes/findbyid/{{clienteId}}",
-          "host": ["{{baseUrl}}"],
-          "path": ["clientes", "findbyid", "{{clienteId}}"]
-        }
-      }
-    },
-    {
-      "name": "4b. Buscar Cliente por ID Inexistente (404)",
-      "event": [
-        {
-          "listen": "test",
-          "script": {
-            "type": "text/javascript",
-            "exec": [
-              "pm.test('Status é 404 Not Found', function () {",
-              "    pm.response.to.have.status(404);",
-              "});"
-            ]
-          }
-        }
-      ],
-      "request": {
-        "method": "GET",
-        "header": [],
-        "url": {
-          "raw": "{{baseUrl}}/clientes/findbyid/9999",
-          "host": ["{{baseUrl}}"],
-          "path": ["clientes", "findbyid", "9999"]
-        }
-      }
-    },
-    {
-      "name": "5. Buscar Cliente por Nome (200)",
-      "event": [
-        {
-          "listen": "test",
-          "script": {
-            "type": "text/javascript",
-            "exec": [
-              "pm.test('Status é 200 OK', function () {",
-              "    pm.response.to.have.status(200);",
-              "});",
-              "const json = pm.response.json();",
-              "pm.test('Retorna lista filtrada por nome', function () {",
-              "    pm.expect(json).to.be.an('array').that.is.not.empty;",
-              "    pm.expect(json[0].nome.toLowerCase()).to.include('maria');",
-              "});"
-            ]
-          }
-        }
-      ],
-      "request": {
-        "method": "GET",
-        "header": [],
-        "url": {
-          "raw": "{{baseUrl}}/clientes/findbynome?nome=maria",
-          "host": ["{{baseUrl}}"],
-          "path": ["clientes", "findbynome"],
-          "query": [
-            {
-              "key": "nome",
-              "value": "maria"
-            }
-          ]
-        }
-      }
-    },
-    {
-      "name": "6a. Atualizar Cliente (200)",
-      "event": [
-        {
-          "listen": "test",
-          "script": {
-            "type": "text/javascript",
-            "exec": [
-              "pm.test('Status é 200 OK', function () {",
-              "    pm.response.to.have.status(200);",
-              "});",
-              "const json = pm.response.json();",
-              "pm.test('Dados atualizados e saldoDevedor preservado', function () {",
-              "    pm.expect(json.id).to.eql(Number(pm.collectionVariables.get('clienteId')));",
-              "    pm.expect(json.nome).to.eql('Maria Oliveira Santos');",
-              "    pm.expect(json.endereco.id).to.eql(Number(pm.collectionVariables.get('enderecoId')));",
-              "    pm.expect(json.endereco.numero).to.eql('125');",
-              "    pm.expect(json.saldoDevedor).to.eql(0);",
-              "});"
-            ]
-          }
-        }
-      ],
-      "request": {
-        "method": "PUT",
-        "header": [
-          {
-            "key": "Content-Type",
-            "value": "application/json"
-          }
-        ],
-        "body": {
-          "mode": "raw",
-          "raw": "{\n  \"nome\": \"Maria Oliveira Santos\",\n  \"telefone\": \"77999887766\",\n  \"ativo\": true,\n  \"endereco\": {\n    \"bairro\": \"Centro\",\n    \"rua\": \"Rua Rui Barbosa\",\n    \"numero\": \"125\"\n  }\n}",
-          "options": {
-            "raw": {
-              "language": "json"
-            }
-          }
-        },
-        "url": {
-          "raw": "{{baseUrl}}/clientes/update/{{clienteId}}",
-          "host": ["{{baseUrl}}"],
-          "path": ["clientes", "update", "{{clienteId}}"]
-        }
-      }
-    },
-    {
-      "name": "6b. Atualizar Cliente com Payload Inválido (400)",
-      "event": [
-        {
-          "listen": "test",
-          "script": {
-            "type": "text/javascript",
-            "exec": [
-              "pm.test('Status é 400 Bad Request', function () {",
-              "    pm.response.to.have.status(400);",
-              "});"
-            ]
-          }
-        }
-      ],
-      "request": {
-        "method": "PUT",
-        "header": [
-          {
-            "key": "Content-Type",
-            "value": "application/json"
-          }
-        ],
-        "body": {
-          "mode": "raw",
-          "raw": "{\n  \"nome\": \"\",\n  \"telefone\": \"123\"\n}",
-          "options": {
-            "raw": {
-              "language": "json"
-            }
-          }
-        },
-        "url": {
-          "raw": "{{baseUrl}}/clientes/update/{{clienteId}}",
-          "host": ["{{baseUrl}}"],
-          "path": ["clientes", "update", "{{clienteId}}"]
-        }
-      }
-    },
-    {
-      "name": "6c. Atualizar Cliente Inexistente (404)",
-      "event": [
-        {
-          "listen": "test",
-          "script": {
-            "type": "text/javascript",
-            "exec": [
-              "pm.test('Status é 404 Not Found', function () {",
-              "    pm.response.to.have.status(404);",
-              "});",
-              "pm.test('ErrorResponse com status 404', function () {",
-              "    pm.expect(pm.response.json().status).to.eql(404);",
-              "});"
-            ]
-          }
-        }
-      ],
-      "request": {
-        "method": "PUT",
-        "header": [
-          {
-            "key": "Content-Type",
-            "value": "application/json"
-          }
-        ],
-        "body": {
-          "mode": "raw",
-          "raw": "{\n  \"nome\": \"Cliente Inexistente\",\n  \"telefone\": \"77999887766\"\n}",
-          "options": {
-            "raw": {
-              "language": "json"
-            }
-          }
-        },
-        "url": {
-          "raw": "{{baseUrl}}/clientes/update/999999",
-          "host": ["{{baseUrl}}"],
-          "path": ["clientes", "update", "999999"]
-        }
-      }
-    },
-    {
-      "name": "7a. Inativar Cliente (204)",
-      "event": [
-        {
-          "listen": "test",
-          "script": {
-            "type": "text/javascript",
-            "exec": [
-              "pm.test('Status é 204 No Content', function () {",
-              "    pm.response.to.have.status(204);",
-              "});"
-            ]
-          }
-        }
-      ],
-      "request": {
-        "method": "DELETE",
-        "header": [],
-        "url": {
-          "raw": "{{baseUrl}}/clientes/delete/{{clienteId}}",
-          "host": ["{{baseUrl}}"],
-          "path": ["clientes", "delete", "{{clienteId}}"]
-        }
-      }
-    },
-    {
-      "name": "7b. Confirmar Inativação Lógica Pós-DELETE (200)",
-      "event": [
-        {
-          "listen": "test",
-          "script": {
-            "type": "text/javascript",
-            "exec": [
-              "pm.test('Status é 200 OK', function () {",
-              "    pm.response.to.have.status(200);",
-              "});",
-              "const json = pm.response.json();",
-              "pm.test('Cliente preservado com ativo === false (DOM-05)', function () {",
-              "    pm.expect(json.id).to.eql(Number(pm.collectionVariables.get('clienteId')));",
-              "    pm.expect(json.ativo).to.eql(false);",
-              "});"
-            ]
-          }
-        }
-      ],
-      "request": {
-        "method": "GET",
-        "header": [],
-        "url": {
-          "raw": "{{baseUrl}}/clientes/findbyid/{{clienteId}}",
-          "host": ["{{baseUrl}}"],
-          "path": ["clientes", "findbyid", "{{clienteId}}"]
-        }
-      }
-    },
-    {
-      "name": "7c. Inativar Cliente Inexistente (404)",
-      "event": [
-        {
-          "listen": "test",
-          "script": {
-            "type": "text/javascript",
-            "exec": [
-              "pm.test('Status é 404 Not Found', function () {",
-              "    pm.response.to.have.status(404);",
-              "});",
-              "pm.test('ErrorResponse com status 404', function () {",
-              "    pm.expect(pm.response.json().status).to.eql(404);",
-              "});"
-            ]
-          }
-        }
-      ],
-      "request": {
-        "method": "DELETE",
-        "header": [],
-        "url": {
-          "raw": "{{baseUrl}}/clientes/delete/999999",
-          "host": ["{{baseUrl}}"],
-          "path": ["clientes", "delete", "999999"]
-        }
-      }
-    }
-  ]
+    "info":  {
+                 "name":  "SGCR - Task 04 - Clientes",
+                 "description":  "Roteiro de testes REST do módulo Cliente (/clientes).",
+                 "schema":  "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+             },
+    "variable":  [
+                     {
+                         "key":  "baseUrl",
+                         "value":  "http://localhost:8080",
+                         "type":  "string"
+                     },
+                     {
+                         "key":  "clienteId",
+                         "value":  "1",
+                         "type":  "string"
+                     },
+                     {
+                         "key":  "enderecoId",
+                         "value":  "1",
+                         "type":  "string"
+                     },
+                     {
+                         "key":  "token",
+                         "value":  "",
+                         "type":  "string"
+                     }
+                 ],
+    "item":  [
+                 {
+                     "name":  "0. Autenticar Admin e capturar JWT (200)",
+                     "event":  [
+                                   {
+                                       "listen":  "test",
+                                       "script":  {
+                                                      "type":  "text/javascript",
+                                                      "exec":  [
+                                                                   "pm.test(\u0027Status é 200 OK\u0027, function () {",
+                                                                   "    pm.response.to.have.status(200);",
+                                                                   "});",
+                                                                   "const json = pm.response.json();",
+                                                                   "pm.test(\u0027Token JWT retornado\u0027, function () {",
+                                                                   "    pm.expect(json.token).to.be.a(\u0027string\u0027).and.not.be.empty;",
+                                                                   "});",
+                                                                   "pm.collectionVariables.set(\u0027token\u0027, json.token);"
+                                                               ]
+                                                  }
+                                   }
+                               ],
+                     "request":  {
+                                     "auth":  {
+                                                  "type":  "noauth"
+                                              },
+                                     "method":  "POST",
+                                     "header":  [
+                                                    {
+                                                        "key":  "Content-Type",
+                                                        "value":  "application/json"
+                                                    }
+                                                ],
+                                     "body":  {
+                                                  "mode":  "raw",
+                                                  "raw":  "{\n  \"username\": \"admin\",\n  \"senha\": \"1234\"\n}",
+                                                  "options":  {
+                                                                  "raw":  {
+                                                                              "language":  "json"
+                                                                          }
+                                                              }
+                                              },
+                                     "url":  {
+                                                 "raw":  "{{baseUrl}}/funcionarios/autenticar",
+                                                 "host":  [
+                                                              "{{baseUrl}}"
+                                                          ],
+                                                 "path":  [
+                                                              "funcionarios",
+                                                              "autenticar"
+                                                          ]
+                                             }
+                                 }
+                 },
+                 {
+                     "name":  "1. Cadastrar Cliente com Endereço (201)",
+                     "event":  [
+                                   {
+                                       "listen":  "test",
+                                       "script":  {
+                                                      "type":  "text/javascript",
+                                                      "exec":  [
+                                                                   "pm.test(\u0027Status é 201 Created\u0027, function () {",
+                                                                   "    pm.response.to.have.status(201);",
+                                                                   "});",
+                                                                   "const json = pm.response.json();",
+                                                                   "pm.test(\u0027Retorna id, saldoDevedor = 0.0 e ativo = true\u0027, function () {",
+                                                                   "    pm.expect(json.id).to.be.a(\u0027number\u0027).and.not.eql(99999);",
+                                                                   "    pm.expect(json.saldoDevedor).to.eql(0);",
+                                                                   "    pm.expect(json.ativo).to.eql(true);",
+                                                                   "    pm.expect(json.endereco).to.be.an(\u0027object\u0027);",
+                                                                   "    pm.expect(json.endereco.id).to.be.a(\u0027number\u0027);",
+                                                                   "});",
+                                                                   "pm.collectionVariables.set(\u0027clienteId\u0027, json.id);",
+                                                                   "pm.collectionVariables.set(\u0027enderecoId\u0027, json.endereco.id);"
+                                                               ]
+                                                  }
+                                   }
+                               ],
+                     "request":  {
+                                     "method":  "POST",
+                                     "header":  [
+                                                    {
+                                                        "key":  "Content-Type",
+                                                        "value":  "application/json"
+                                                    }
+                                                ],
+                                     "body":  {
+                                                  "mode":  "raw",
+                                                  "raw":  "{\n  \"id\": 99999,\n  \"saldoDevedor\": 5000,\n  \"nome\": \"Maria Oliveira\",\n  \"telefone\": \"77999887766\",\n  \"endereco\": {\n    \"bairro\": \"Centro\",\n    \"rua\": \"Rua Rui Barbosa\",\n    \"numero\": \"120\",\n    \"pontoReferencia\": \"Próximo à praça\"\n  }\n}",
+                                                  "options":  {
+                                                                  "raw":  {
+                                                                              "language":  "json"
+                                                                          }
+                                                              }
+                                              },
+                                     "url":  {
+                                                 "raw":  "{{baseUrl}}/clientes/save",
+                                                 "host":  [
+                                                              "{{baseUrl}}"
+                                                          ],
+                                                 "path":  [
+                                                              "clientes",
+                                                              "save"
+                                                          ]
+                                             }
+                                 }
+                 },
+                 {
+                     "name":  "2. Cadastrar Cliente Inválido (400)",
+                     "event":  [
+                                   {
+                                       "listen":  "test",
+                                       "script":  {
+                                                      "type":  "text/javascript",
+                                                      "exec":  [
+                                                                   "pm.test(\u0027Status é 400 Bad Request\u0027, function () {",
+                                                                   "    pm.response.to.have.status(400);",
+                                                                   "});"
+                                                               ]
+                                                  }
+                                   }
+                               ],
+                     "request":  {
+                                     "method":  "POST",
+                                     "header":  [
+                                                    {
+                                                        "key":  "Content-Type",
+                                                        "value":  "application/json"
+                                                    }
+                                                ],
+                                     "body":  {
+                                                  "mode":  "raw",
+                                                  "raw":  "{\n  \"nome\": \"\",\n  \"telefone\": \"123\"\n}",
+                                                  "options":  {
+                                                                  "raw":  {
+                                                                              "language":  "json"
+                                                                          }
+                                                              }
+                                              },
+                                     "url":  {
+                                                 "raw":  "{{baseUrl}}/clientes/save",
+                                                 "host":  [
+                                                              "{{baseUrl}}"
+                                                          ],
+                                                 "path":  [
+                                                              "clientes",
+                                                              "save"
+                                                          ]
+                                             }
+                                 }
+                 },
+                 {
+                     "name":  "2b. Rejeitar Telefone Fora do Padrão de 11 Dígitos (400)",
+                     "event":  [
+                                   {
+                                       "listen":  "test",
+                                       "script":  {
+                                                      "type":  "text/javascript",
+                                                      "exec":  [
+                                                                   "pm.test(\u0027Status é 400 Bad Request\u0027, function () {",
+                                                                   "    pm.response.to.have.status(400);",
+                                                                   "});",
+                                                                   "pm.test(\u0027Valida mensagem de 11 dígitos no telefone\u0027, function () {",
+                                                                   "    const json = pm.response.json();",
+                                                                   "    pm.expect(json.status).to.eql(400);",
+                                                                   "    pm.expect(json.message).to.include(\u0027telefone\u0027);",
+                                                                   "    pm.expect(json.message).to.include(\u002711 dígitos\u0027);",
+                                                                   "});"
+                                                               ]
+                                                  }
+                                   }
+                               ],
+                     "request":  {
+                                     "method":  "POST",
+                                     "header":  [
+                                                    {
+                                                        "key":  "Content-Type",
+                                                        "value":  "application/json"
+                                                    }
+                                                ],
+                                     "body":  {
+                                                  "mode":  "raw",
+                                                  "raw":  "{\n  \"nome\": \"Cliente Telefone Curto\",\n  \"telefone\": \"7799988\"\n}",
+                                                  "options":  {
+                                                                  "raw":  {
+                                                                              "language":  "json"
+                                                                          }
+                                                              }
+                                              },
+                                     "url":  {
+                                                 "raw":  "{{baseUrl}}/clientes/save",
+                                                 "host":  [
+                                                              "{{baseUrl}}"
+                                                          ],
+                                                 "path":  [
+                                                              "clientes",
+                                                              "save"
+                                                          ]
+                                             }
+                                 }
+                 },
+                 {
+                     "name":  "3. Listar Clientes Ativos (200)",
+                     "event":  [
+                                   {
+                                       "listen":  "test",
+                                       "script":  {
+                                                      "type":  "text/javascript",
+                                                      "exec":  [
+                                                                   "pm.test(\u0027Status é 200 OK\u0027, function () {",
+                                                                   "    pm.response.to.have.status(200);",
+                                                                   "});",
+                                                                   "const json = pm.response.json();",
+                                                                   "pm.test(\u0027Página contém apenas clientes ativos e metadados de paginação\u0027, function () {",
+                                                                   "    pm.expect(json.content).to.be.an(\u0027array\u0027).that.is.not.empty;",
+                                                                   "    json.content.forEach(item =\u003e pm.expect(item.ativo).to.eql(true));",
+                                                                   "    pm.expect(json).to.have.property(\u0027totalElements\u0027);",
+                                                                   "    pm.expect(json).to.have.property(\u0027totalPages\u0027);",
+                                                                   "    pm.expect(json).to.have.property(\u0027size\u0027);",
+                                                                   "    pm.expect(json).to.have.property(\u0027number\u0027);",
+                                                                   "});"
+                                                               ]
+                                                  }
+                                   }
+                               ],
+                     "request":  {
+                                     "method":  "GET",
+                                     "header":  [
+
+                                                ],
+                                     "url":  {
+                                                 "raw":  "{{baseUrl}}/clientes/findall",
+                                                 "host":  [
+                                                              "{{baseUrl}}"
+                                                          ],
+                                                 "path":  [
+                                                              "clientes",
+                                                              "findall"
+                                                          ]
+                                             }
+                                 }
+                 },
+                 {
+                     "name":  "4a. Buscar Cliente por ID Existente (200)",
+                     "event":  [
+                                   {
+                                       "listen":  "test",
+                                       "script":  {
+                                                      "type":  "text/javascript",
+                                                      "exec":  [
+                                                                   "pm.test(\u0027Status é 200 OK\u0027, function () {",
+                                                                   "    pm.response.to.have.status(200);",
+                                                                   "});",
+                                                                   "const json = pm.response.json();",
+                                                                   "pm.test(\u0027ID corresponde ao solicitado\u0027, function () {",
+                                                                   "    pm.expect(json.id).to.eql(Number(pm.collectionVariables.get(\u0027clienteId\u0027)));",
+                                                                   "});"
+                                                               ]
+                                                  }
+                                   }
+                               ],
+                     "request":  {
+                                     "method":  "GET",
+                                     "header":  [
+
+                                                ],
+                                     "url":  {
+                                                 "raw":  "{{baseUrl}}/clientes/findbyid/{{clienteId}}",
+                                                 "host":  [
+                                                              "{{baseUrl}}"
+                                                          ],
+                                                 "path":  [
+                                                              "clientes",
+                                                              "findbyid",
+                                                              "{{clienteId}}"
+                                                          ]
+                                             }
+                                 }
+                 },
+                 {
+                     "name":  "4b. Buscar Cliente por ID Inexistente (404)",
+                     "event":  [
+                                   {
+                                       "listen":  "test",
+                                       "script":  {
+                                                      "type":  "text/javascript",
+                                                      "exec":  [
+                                                                   "pm.test(\u0027Status é 404 Not Found\u0027, function () {",
+                                                                   "    pm.response.to.have.status(404);",
+                                                                   "});"
+                                                               ]
+                                                  }
+                                   }
+                               ],
+                     "request":  {
+                                     "method":  "GET",
+                                     "header":  [
+
+                                                ],
+                                     "url":  {
+                                                 "raw":  "{{baseUrl}}/clientes/findbyid/9999",
+                                                 "host":  [
+                                                              "{{baseUrl}}"
+                                                          ],
+                                                 "path":  [
+                                                              "clientes",
+                                                              "findbyid",
+                                                              "9999"
+                                                          ]
+                                             }
+                                 }
+                 },
+                 {
+                     "name":  "5. Buscar Cliente por Nome (200)",
+                     "event":  [
+                                   {
+                                       "listen":  "test",
+                                       "script":  {
+                                                      "type":  "text/javascript",
+                                                      "exec":  [
+                                                                   "pm.test(\u0027Status é 200 OK\u0027, function () {",
+                                                                   "    pm.response.to.have.status(200);",
+                                                                   "});",
+                                                                   "const json = pm.response.json();",
+                                                                   "pm.test(\u0027Retorna lista filtrada por nome\u0027, function () {",
+                                                                   "    pm.expect(json).to.be.an(\u0027array\u0027).that.is.not.empty;",
+                                                                   "    pm.expect(json[0].nome.toLowerCase()).to.include(\u0027maria\u0027);",
+                                                                   "});"
+                                                               ]
+                                                  }
+                                   }
+                               ],
+                     "request":  {
+                                     "method":  "GET",
+                                     "header":  [
+
+                                                ],
+                                     "url":  {
+                                                 "raw":  "{{baseUrl}}/clientes/findbynome?nome=maria",
+                                                 "host":  [
+                                                              "{{baseUrl}}"
+                                                          ],
+                                                 "path":  [
+                                                              "clientes",
+                                                              "findbynome"
+                                                          ],
+                                                 "query":  [
+                                                               {
+                                                                   "key":  "nome",
+                                                                   "value":  "maria"
+                                                               }
+                                                           ]
+                                             }
+                                 }
+                 },
+                 {
+                     "name":  "6a. Atualizar Cliente (200)",
+                     "event":  [
+                                   {
+                                       "listen":  "test",
+                                       "script":  {
+                                                      "type":  "text/javascript",
+                                                      "exec":  [
+                                                                   "pm.test(\u0027Status é 200 OK\u0027, function () {",
+                                                                   "    pm.response.to.have.status(200);",
+                                                                   "});",
+                                                                   "const json = pm.response.json();",
+                                                                   "pm.test(\u0027Dados atualizados e saldoDevedor preservado\u0027, function () {",
+                                                                   "    pm.expect(json.id).to.eql(Number(pm.collectionVariables.get(\u0027clienteId\u0027)));",
+                                                                   "    pm.expect(json.nome).to.eql(\u0027Maria Oliveira Santos\u0027);",
+                                                                   "    pm.expect(json.endereco.id).to.eql(Number(pm.collectionVariables.get(\u0027enderecoId\u0027)));",
+                                                                   "    pm.expect(json.endereco.numero).to.eql(\u0027125\u0027);",
+                                                                   "    pm.expect(json.saldoDevedor).to.eql(0);",
+                                                                   "});"
+                                                               ]
+                                                  }
+                                   }
+                               ],
+                     "request":  {
+                                     "method":  "PUT",
+                                     "header":  [
+                                                    {
+                                                        "key":  "Content-Type",
+                                                        "value":  "application/json"
+                                                    }
+                                                ],
+                                     "body":  {
+                                                  "mode":  "raw",
+                                                  "raw":  "{\n  \"nome\": \"Maria Oliveira Santos\",\n  \"telefone\": \"77999887766\",\n  \"ativo\": true,\n  \"endereco\": {\n    \"bairro\": \"Centro\",\n    \"rua\": \"Rua Rui Barbosa\",\n    \"numero\": \"125\"\n  }\n}",
+                                                  "options":  {
+                                                                  "raw":  {
+                                                                              "language":  "json"
+                                                                          }
+                                                              }
+                                              },
+                                     "url":  {
+                                                 "raw":  "{{baseUrl}}/clientes/update/{{clienteId}}",
+                                                 "host":  [
+                                                              "{{baseUrl}}"
+                                                          ],
+                                                 "path":  [
+                                                              "clientes",
+                                                              "update",
+                                                              "{{clienteId}}"
+                                                          ]
+                                             }
+                                 }
+                 },
+                 {
+                     "name":  "6b. Atualizar Cliente com Payload Inválido (400)",
+                     "event":  [
+                                   {
+                                       "listen":  "test",
+                                       "script":  {
+                                                      "type":  "text/javascript",
+                                                      "exec":  [
+                                                                   "pm.test(\u0027Status é 400 Bad Request\u0027, function () {",
+                                                                   "    pm.response.to.have.status(400);",
+                                                                   "});"
+                                                               ]
+                                                  }
+                                   }
+                               ],
+                     "request":  {
+                                     "method":  "PUT",
+                                     "header":  [
+                                                    {
+                                                        "key":  "Content-Type",
+                                                        "value":  "application/json"
+                                                    }
+                                                ],
+                                     "body":  {
+                                                  "mode":  "raw",
+                                                  "raw":  "{\n  \"nome\": \"\",\n  \"telefone\": \"123\"\n}",
+                                                  "options":  {
+                                                                  "raw":  {
+                                                                              "language":  "json"
+                                                                          }
+                                                              }
+                                              },
+                                     "url":  {
+                                                 "raw":  "{{baseUrl}}/clientes/update/{{clienteId}}",
+                                                 "host":  [
+                                                              "{{baseUrl}}"
+                                                          ],
+                                                 "path":  [
+                                                              "clientes",
+                                                              "update",
+                                                              "{{clienteId}}"
+                                                          ]
+                                             }
+                                 }
+                 },
+                 {
+                     "name":  "6c. Atualizar Cliente Inexistente (404)",
+                     "event":  [
+                                   {
+                                       "listen":  "test",
+                                       "script":  {
+                                                      "type":  "text/javascript",
+                                                      "exec":  [
+                                                                   "pm.test(\u0027Status é 404 Not Found\u0027, function () {",
+                                                                   "    pm.response.to.have.status(404);",
+                                                                   "});",
+                                                                   "pm.test(\u0027ErrorResponse com status 404\u0027, function () {",
+                                                                   "    pm.expect(pm.response.json().status).to.eql(404);",
+                                                                   "});"
+                                                               ]
+                                                  }
+                                   }
+                               ],
+                     "request":  {
+                                     "method":  "PUT",
+                                     "header":  [
+                                                    {
+                                                        "key":  "Content-Type",
+                                                        "value":  "application/json"
+                                                    }
+                                                ],
+                                     "body":  {
+                                                  "mode":  "raw",
+                                                  "raw":  "{\n  \"nome\": \"Cliente Inexistente\",\n  \"telefone\": \"77999887766\"\n}",
+                                                  "options":  {
+                                                                  "raw":  {
+                                                                              "language":  "json"
+                                                                          }
+                                                              }
+                                              },
+                                     "url":  {
+                                                 "raw":  "{{baseUrl}}/clientes/update/999999",
+                                                 "host":  [
+                                                              "{{baseUrl}}"
+                                                          ],
+                                                 "path":  [
+                                                              "clientes",
+                                                              "update",
+                                                              "999999"
+                                                          ]
+                                             }
+                                 }
+                 },
+                 {
+                     "name":  "7a. Inativar Cliente (204)",
+                     "event":  [
+                                   {
+                                       "listen":  "test",
+                                       "script":  {
+                                                      "type":  "text/javascript",
+                                                      "exec":  [
+                                                                   "pm.test(\u0027Status é 204 No Content\u0027, function () {",
+                                                                   "    pm.response.to.have.status(204);",
+                                                                   "});"
+                                                               ]
+                                                  }
+                                   }
+                               ],
+                     "request":  {
+                                     "method":  "DELETE",
+                                     "header":  [
+
+                                                ],
+                                     "url":  {
+                                                 "raw":  "{{baseUrl}}/clientes/delete/{{clienteId}}",
+                                                 "host":  [
+                                                              "{{baseUrl}}"
+                                                          ],
+                                                 "path":  [
+                                                              "clientes",
+                                                              "delete",
+                                                              "{{clienteId}}"
+                                                          ]
+                                             }
+                                 }
+                 },
+                 {
+                     "name":  "7b. Confirmar Inativação Lógica Pós-DELETE (200)",
+                     "event":  [
+                                   {
+                                       "listen":  "test",
+                                       "script":  {
+                                                      "type":  "text/javascript",
+                                                      "exec":  [
+                                                                   "pm.test(\u0027Status é 200 OK\u0027, function () {",
+                                                                   "    pm.response.to.have.status(200);",
+                                                                   "});",
+                                                                   "const json = pm.response.json();",
+                                                                   "pm.test(\u0027Cliente preservado com ativo === false (DOM-05)\u0027, function () {",
+                                                                   "    pm.expect(json.id).to.eql(Number(pm.collectionVariables.get(\u0027clienteId\u0027)));",
+                                                                   "    pm.expect(json.ativo).to.eql(false);",
+                                                                   "});"
+                                                               ]
+                                                  }
+                                   }
+                               ],
+                     "request":  {
+                                     "method":  "GET",
+                                     "header":  [
+
+                                                ],
+                                     "url":  {
+                                                 "raw":  "{{baseUrl}}/clientes/findbyid/{{clienteId}}",
+                                                 "host":  [
+                                                              "{{baseUrl}}"
+                                                          ],
+                                                 "path":  [
+                                                              "clientes",
+                                                              "findbyid",
+                                                              "{{clienteId}}"
+                                                          ]
+                                             }
+                                 }
+                 },
+                 {
+                     "name":  "7c. Inativar Cliente Inexistente (404)",
+                     "event":  [
+                                   {
+                                       "listen":  "test",
+                                       "script":  {
+                                                      "type":  "text/javascript",
+                                                      "exec":  [
+                                                                   "pm.test(\u0027Status é 404 Not Found\u0027, function () {",
+                                                                   "    pm.response.to.have.status(404);",
+                                                                   "});",
+                                                                   "pm.test(\u0027ErrorResponse com status 404\u0027, function () {",
+                                                                   "    pm.expect(pm.response.json().status).to.eql(404);",
+                                                                   "});"
+                                                               ]
+                                                  }
+                                   }
+                               ],
+                     "request":  {
+                                     "method":  "DELETE",
+                                     "header":  [
+
+                                                ],
+                                     "url":  {
+                                                 "raw":  "{{baseUrl}}/clientes/delete/999999",
+                                                 "host":  [
+                                                              "{{baseUrl}}"
+                                                          ],
+                                                 "path":  [
+                                                              "clientes",
+                                                              "delete",
+                                                              "999999"
+                                                          ]
+                                             }
+                                 }
+                 }
+             ],
+    "auth":  {
+                 "type":  "bearer",
+                 "bearer":  [
+                                {
+                                    "key":  "token",
+                                    "value":  "{{token}}",
+                                    "type":  "string"
+                                }
+                            ]
+             }
 }

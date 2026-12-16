@@ -1,0 +1,778 @@
+{
+  "info": {
+    "name": "SGCR - Task JWT Auth e RBAC (PB-01 / PB-02)",
+    "description": "Valida autenticação JWT, BCrypt, proteção 401 Unauthorized e matriz RBAC ADMIN vs. CAIXA (403 Forbidden).",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:8080",
+      "type": "string"
+    },
+    {
+      "key": "adminToken",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "caixaId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "caixaUsername",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "caixaToken",
+      "value": "",
+      "type": "string"
+    }
+  ],
+  "item": [
+    {
+      "name": "1. Autenticar Admin com BCrypt e gerar JWT (200)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status é 200 OK', function () {",
+              "    pm.response.to.have.status(200);",
+              "});",
+              "const json = pm.response.json();",
+              "pm.test('Retorna AuthResponseDTO válido sem senha', function () {",
+              "    pm.expect(json.token).to.be.a('string').and.not.be.empty;",
+              "    pm.expect(json.tipo).to.eql('Bearer');",
+              "    pm.expect(json.expiraEmMs).to.be.a('number').and.above(0);",
+              "    pm.expect(json.funcionario).to.be.an('object');",
+              "    pm.expect(json.funcionario.id).to.be.a('number');",
+              "    pm.expect(json.funcionario.username).to.eql('admin');",
+              "    pm.expect(json.funcionario.perfil).to.eql('ADMIN');",
+              "    pm.expect(json.funcionario).to.not.have.property('senha');",
+              "});",
+              "pm.collectionVariables.set('adminToken', json.token);"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"username\": \"admin\",\n  \"senha\": \"1234\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "{{baseUrl}}/funcionarios/autenticar",
+          "host": ["{{baseUrl}}"],
+          "path": ["funcionarios", "autenticar"]
+        }
+      }
+    },
+    {
+      "name": "2. Acessar rota protegida sem token (401)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status é 401 Unauthorized', function () {",
+              "    pm.response.to.have.status(401);",
+              "});",
+              "const json = pm.response.json();",
+              "pm.test('Retorna ErrorResponse padronizado', function () {",
+              "    pm.expect(json.status).to.eql(401);",
+              "    pm.expect(json.error).to.eql('Unauthorized');",
+              "    pm.expect(json.message).to.be.a('string').and.not.be.empty;",
+              "    pm.expect(json.path).to.eql('/dashboard/resumo');",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/dashboard/resumo",
+          "host": ["{{baseUrl}}"],
+          "path": ["dashboard", "resumo"]
+        }
+      }
+    },
+    {
+      "name": "3. Acessar rota protegida com token inválido (401)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status é 401 Unauthorized', function () {",
+              "    pm.response.to.have.status(401);",
+              "});",
+              "const json = pm.response.json();",
+              "pm.test('Retorna ErrorResponse padronizado', function () {",
+              "    pm.expect(json.status).to.eql(401);",
+              "    pm.expect(json.error).to.eql('Unauthorized');",
+              "    pm.expect(json.path).to.eql('/dashboard/resumo');",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer token.invalido.aqui"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/dashboard/resumo",
+          "host": ["{{baseUrl}}"],
+          "path": ["dashboard", "resumo"]
+        }
+      }
+    },
+    {
+      "name": "4. Falha de login com credenciais incorretas (401)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status é 401 Unauthorized', function () {",
+              "    pm.response.to.have.status(401);",
+              "});",
+              "const json = pm.response.json();",
+              "pm.test('Mensagem uniforme SEC-04', function () {",
+              "    pm.expect(json.message).to.eql('Credenciais inválidas. Verifique o usuário e a senha.');",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"username\": \"admin\",\n  \"senha\": \"senha-errada\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "{{baseUrl}}/funcionarios/autenticar",
+          "host": ["{{baseUrl}}"],
+          "path": ["funcionarios", "autenticar"]
+        }
+      }
+    },
+    {
+      "name": "5. Acessar rota protegida com Bearer token ADMIN válido (200)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status é 200 OK', function () {",
+              "    pm.response.to.have.status(200);",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{adminToken}}"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/dashboard/resumo",
+          "host": ["{{baseUrl}}"],
+          "path": ["dashboard", "resumo"]
+        }
+      }
+    },
+    {
+      "name": "6. ADMIN cria funcionário CAIXA temporário para testes RBAC (201)",
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.collectionVariables.set('caixaUsername', `caixa.rbac.${Date.now()}`);"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status é 201 Created', function () {",
+              "    pm.response.to.have.status(201);",
+              "});",
+              "const json = pm.response.json();",
+              "pm.test('Funcionário CAIXA criado sem expor senha', function () {",
+              "    pm.expect(json.id).to.be.a('number');",
+              "    pm.expect(json.perfil).to.eql('CAIXA');",
+              "    pm.expect(json).to.not.have.property('senha');",
+              "});",
+              "pm.collectionVariables.set('caixaId', json.id);"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{adminToken}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"nome\": \"Caixa RBAC Temporário\",\n  \"username\": \"{{caixaUsername}}\",\n  \"senha\": \"caixa1234\",\n  \"perfil\": \"CAIXA\",\n  \"ativo\": true\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "{{baseUrl}}/funcionarios/save",
+          "host": ["{{baseUrl}}"],
+          "path": ["funcionarios", "save"]
+        }
+      }
+    },
+    {
+      "name": "7. Autenticar funcionário CAIXA e capturar JWT (200)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status é 200 OK', function () {",
+              "    pm.response.to.have.status(200);",
+              "});",
+              "const json = pm.response.json();",
+              "pm.test('Retorna token de perfil CAIXA', function () {",
+              "    pm.expect(json.token).to.be.a('string').and.not.be.empty;",
+              "    pm.expect(json.funcionario.perfil).to.eql('CAIXA');",
+              "});",
+              "pm.collectionVariables.set('caixaToken', json.token);"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"username\": \"{{caixaUsername}}\",\n  \"senha\": \"caixa1234\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "{{baseUrl}}/funcionarios/autenticar",
+          "host": ["{{baseUrl}}"],
+          "path": ["funcionarios", "autenticar"]
+        }
+      }
+    },
+    {
+      "name": "8. CAIXA bloqueado em GET /funcionarios/findall (403)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status é 403 Forbidden', function () {",
+              "    pm.response.to.have.status(403);",
+              "});",
+              "const json = pm.response.json();",
+              "pm.test('ErrorResponse 403 padronizado', function () {",
+              "    pm.expect(json.status).to.eql(403);",
+              "    pm.expect(json.error).to.eql('Forbidden');",
+              "    pm.expect(json.message).to.include('Acesso negado');",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{caixaToken}}"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/funcionarios/findall",
+          "host": ["{{baseUrl}}"],
+          "path": ["funcionarios", "findall"]
+        }
+      }
+    },
+    {
+      "name": "9. CAIXA bloqueado em POST /produtos/save (403)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status é 403 Forbidden', function () {",
+              "    pm.response.to.have.status(403);",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{caixaToken}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "{{baseUrl}}/produtos/save",
+          "host": ["{{baseUrl}}"],
+          "path": ["produtos", "save"]
+        }
+      }
+    },
+    {
+      "name": "10. CAIXA bloqueado em PATCH /vendas/cancelar/1 (403)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status é 403 Forbidden', function () {",
+              "    pm.response.to.have.status(403);",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "PATCH",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{caixaToken}}"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/vendas/cancelar/1",
+          "host": ["{{baseUrl}}"],
+          "path": ["vendas", "cancelar", "1"]
+        }
+      }
+    },
+    {
+      "name": "11. CAIXA bloqueado em DELETE /pagamentos/delete/1 (403)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status é 403 Forbidden', function () {",
+              "    pm.response.to.have.status(403);",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "DELETE",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{caixaToken}}"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/pagamentos/delete/1",
+          "host": ["{{baseUrl}}"],
+          "path": ["pagamentos", "delete", "1"]
+        }
+      }
+    },
+    {
+      "name": "12. CAIXA permitido em GET /dashboard/resumo e /clientes/findall (200)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status é 200 OK', function () {",
+              "    pm.response.to.have.status(200);",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{caixaToken}}"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/clientes/findall",
+          "host": ["{{baseUrl}}"],
+          "path": ["clientes", "findall"]
+        }
+      }
+    },
+    {
+      "name": "12b. CAIXA falha ao alterar senha com senhaAtual incorreta (400)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status é 400 Bad Request', function () {",
+              "    pm.response.to.have.status(400);",
+              "});",
+              "pm.test('Contém mensagem de senha atual incorreta', function () {",
+              "    pm.expect(pm.response.json().message).to.eql('Senha atual incorreta.');",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "PATCH",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{caixaToken}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"senhaAtual\": \"errada123\",\n  \"novaSenha\": \"NovaSenha123\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "{{baseUrl}}/funcionarios/alterar-senha",
+          "host": ["{{baseUrl}}"],
+          "path": ["funcionarios", "alterar-senha"]
+        }
+      }
+    },
+    {
+      "name": "12c. CAIXA falha ao alterar senha com novaSenha menor que 8 chars (400)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status é 400 Bad Request', function () {",
+              "    pm.response.to.have.status(400);",
+              "});",
+              "pm.test('Contém fieldErrors de novaSenha', function () {",
+              "    const json = pm.response.json();",
+              "    pm.expect(json.fieldErrors).to.be.an('array').and.not.be.empty;",
+              "    pm.expect(json.fieldErrors[0].field).to.eql('novaSenha');",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "PATCH",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{caixaToken}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"senhaAtual\": \"caixa1234\",\n  \"novaSenha\": \"curta\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "{{baseUrl}}/funcionarios/alterar-senha",
+          "host": ["{{baseUrl}}"],
+          "path": ["funcionarios", "alterar-senha"]
+        }
+      }
+    },
+    {
+      "name": "12d. CAIXA altera própria senha com sucesso (204)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status é 204 No Content', function () {",
+              "    pm.response.to.have.status(204);",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "PATCH",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{caixaToken}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"senhaAtual\": \"caixa1234\",\n  \"novaSenha\": \"NovaSenha123\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "{{baseUrl}}/funcionarios/alterar-senha",
+          "host": ["{{baseUrl}}"],
+          "path": ["funcionarios", "alterar-senha"]
+        }
+      }
+    },
+    {
+      "name": "12e. Senha antiga de CAIXA é rejeitada após alteração (401)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status é 401 Unauthorized', function () {",
+              "    pm.response.to.have.status(401);",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"username\": \"{{caixaUsername}}\",\n  \"senha\": \"caixa1234\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "{{baseUrl}}/funcionarios/autenticar",
+          "host": ["{{baseUrl}}"],
+          "path": ["funcionarios", "autenticar"]
+        }
+      }
+    },
+    {
+      "name": "12f. Nova senha de CAIXA autentica com sucesso (200)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status é 200 OK', function () {",
+              "    pm.response.to.have.status(200);",
+              "});",
+              "const json = pm.response.json();",
+              "pm.collectionVariables.set('caixaToken', json.token);"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"username\": \"{{caixaUsername}}\",\n  \"senha\": \"NovaSenha123\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "{{baseUrl}}/funcionarios/autenticar",
+          "host": ["{{baseUrl}}"],
+          "path": ["funcionarios", "autenticar"]
+        }
+      }
+    },
+    {
+      "name": "13. ADMIN inativa funcionário CAIXA temporário (204)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status é 204 No Content', function () {",
+              "    pm.response.to.have.status(204);",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "DELETE",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{adminToken}}"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/funcionarios/delete/{{caixaId}}",
+          "host": ["{{baseUrl}}"],
+          "path": ["funcionarios", "delete", "{{caixaId}}"]
+        }
+      }
+    },
+    {
+      "name": "14. Token de CAIXA inativado é rejeitado com 401",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status é 401 Unauthorized após inativação', function () {",
+              "    pm.response.to.have.status(401);",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{caixaToken}}"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/dashboard/resumo",
+          "host": ["{{baseUrl}}"],
+          "path": ["dashboard", "resumo"]
+        }
+      }
+    }
+  ]
+}

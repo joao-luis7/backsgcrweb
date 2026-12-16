@@ -1,5 +1,7 @@
 package br.com.ifba.prg03projetosgcr.funcionario.controller;
 
+import br.com.ifba.prg03projetosgcr.funcionario.dto.AlterarSenhaRequestDTO;
+import br.com.ifba.prg03projetosgcr.funcionario.dto.AuthResponseDTO;
 import br.com.ifba.prg03projetosgcr.funcionario.dto.FuncionarioRequestDTO;
 import br.com.ifba.prg03projetosgcr.funcionario.dto.FuncionarioResponseDTO;
 import br.com.ifba.prg03projetosgcr.funcionario.dto.FuncionarioUpdateRequestDTO;
@@ -7,6 +9,7 @@ import br.com.ifba.prg03projetosgcr.funcionario.dto.LoginRequestDTO;
 import br.com.ifba.prg03projetosgcr.funcionario.entity.Funcionario;
 import br.com.ifba.prg03projetosgcr.funcionario.service.FuncionarioService;
 import br.com.ifba.prg03projetosgcr.infrastructure.mapper.ObjectMapperUtil;
+import br.com.ifba.prg03projetosgcr.infrastructure.security.JwtService;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Positive;
 import java.util.List;
@@ -15,9 +18,11 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.Authentication;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
@@ -41,6 +46,7 @@ public class FuncionarioController {
 
     private final FuncionarioService funcionarioService;
     private final ObjectMapperUtil objectMapperUtil;
+    private final JwtService jwtService;
 
     /**
      * @author João Luis
@@ -53,10 +59,16 @@ public class FuncionarioController {
     @PostMapping(path = "/autenticar",
             consumes = MediaType.APPLICATION_JSON_VALUE,
             produces = MediaType.APPLICATION_JSON_VALUE)
-    public ResponseEntity<FuncionarioResponseDTO> autenticar(@Valid @RequestBody LoginRequestDTO dto) {
+    public ResponseEntity<AuthResponseDTO> autenticar(@Valid @RequestBody LoginRequestDTO dto) {
         log.debug("Requisição de autenticação recebida no controller para o username: {}", dto.username());
         Funcionario autenticado = funcionarioService.autenticar(dto.username(), dto.senha());
-        return ResponseEntity.status(HttpStatus.OK).body(FuncionarioResponseDTO.fromEntity(autenticado));
+        String token = jwtService.gerarToken(autenticado);
+        AuthResponseDTO resposta = AuthResponseDTO.bearer(
+                token,
+                jwtService.getExpirationMs(),
+                FuncionarioResponseDTO.fromEntity(autenticado)
+        );
+        return ResponseEntity.status(HttpStatus.OK).body(resposta);
     }
 
     /**
@@ -169,5 +181,23 @@ public class FuncionarioController {
         log.info("Requisição para inativar funcionário ID: {}", id);
         funcionarioService.delete(id);
         return ResponseEntity.status(HttpStatus.NO_CONTENT).build();
+    }
+
+    /**
+     * @author João Luis
+     * @apiNote Endpoint criado na Sprint A (PB-04)
+     *
+     * Altera a senha do funcionário autenticado identificando-o exclusivamente pelo JWT (anti-IDOR).
+     * @param authentication contexto de autenticação populado pelo JwtAuthenticationFilter
+     * @param dto senha atual e nova senha (mínimo 8 caracteres)
+     * @return 204 No Content em caso de sucesso, ou 400 Bad Request em caso de erro de validação/regra.
+     */
+    @PatchMapping(path = "/alterar-senha", consumes = MediaType.APPLICATION_JSON_VALUE)
+    public ResponseEntity<Void> alterarSenha(
+            Authentication authentication,
+            @Valid @RequestBody AlterarSenhaRequestDTO dto) {
+        log.info("Requisição de alteração de senha recebida para o usuário autenticado: {}", authentication.getName());
+        funcionarioService.alterarSenha(authentication.getName(), dto.senhaAtual(), dto.novaSenha());
+        return ResponseEntity.noContent().build();
     }
 }

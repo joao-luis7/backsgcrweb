@@ -1,430 +1,579 @@
 {
-  "info": {
-    "name": "SGCR - Task 03 - Categorias",
-    "description": "Roteiro de testes REST do módulo Categoria (/categorias).",
-    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
-  },
-  "variable": [
-    {
-      "key": "baseUrl",
-      "value": "http://localhost:8080",
-      "type": "string"
-    },
-    {
-      "key": "categoriaId",
-      "value": "1",
-      "type": "string"
-    }
-  ],
-  "item": [
-    {
-      "name": "1. Cadastrar Categoria (201)",
-      "event": [
-        {
-          "listen": "test",
-          "script": {
-            "type": "text/javascript",
-            "exec": [
-              "pm.test('Status é 201 Created', function () {",
-              "    pm.response.to.have.status(201);",
-              "});",
-              "const json = pm.response.json();",
-              "pm.test('Retorna id e ativo = true', function () {",
-              "    pm.expect(json.id).to.be.a('number');",
-              "    pm.expect(json.ativo).to.eql(true);",
-              "    pm.expect(json.nome).to.eql('Bebidas');",
-              "});",
-              "pm.collectionVariables.set('categoriaId', json.id);"
-            ]
-          }
-        }
-      ],
-      "request": {
-        "method": "POST",
-        "header": [
-          {
-            "key": "Content-Type",
-            "value": "application/json"
-          }
-        ],
-        "body": {
-          "mode": "raw",
-          "raw": "{\n  \"nome\": \"Bebidas\",\n  \"descricao\": \"Refrigerantes e sucos\"\n}",
-          "options": {
-            "raw": {
-              "language": "json"
-            }
-          }
-        },
-        "url": {
-          "raw": "{{baseUrl}}/categorias/save",
-          "host": ["{{baseUrl}}"],
-          "path": ["categorias", "save"]
-        }
-      }
-    },
-    {
-      "name": "2. Cadastrar Categoria Inválida - Sem Nome (400)",
-      "event": [
-        {
-          "listen": "test",
-          "script": {
-            "type": "text/javascript",
-            "exec": [
-              "pm.test('Status é 400 Bad Request', function () {",
-              "    pm.response.to.have.status(400);",
-              "});",
-              "pm.test('Contém mensagem de validação do nome', function () {",
-              "    pm.expect(pm.response.text()).to.include('O nome da categoria é obrigatório.');",
-              "});"
-            ]
-          }
-        }
-      ],
-      "request": {
-        "method": "POST",
-        "header": [
-          {
-            "key": "Content-Type",
-            "value": "application/json"
-          }
-        ],
-        "body": {
-          "mode": "raw",
-          "raw": "{\n  \"nome\": \"   \"\n}",
-          "options": {
-            "raw": {
-              "language": "json"
-            }
-          }
-        },
-        "url": {
-          "raw": "{{baseUrl}}/categorias/save",
-          "host": ["{{baseUrl}}"],
-          "path": ["categorias", "save"]
-        }
-      }
-    },
-    {
-      "name": "3. Listar Todas as Categorias (200)",
-      "event": [
-        {
-          "listen": "test",
-          "script": {
-            "type": "text/javascript",
-            "exec": [
-              "pm.test('Status é 200 OK', function () {",
-              "    pm.response.to.have.status(200);",
-              "});",
-              "const json = pm.response.json();",
-              "pm.test('Retorna lista com id', function () {",
-              "    pm.expect(json).to.be.an('array').that.is.not.empty;",
-              "    pm.expect(json[0].id).to.be.a('number');",
-              "});"
-            ]
-          }
-        }
-      ],
-      "request": {
-        "method": "GET",
-        "header": [],
-        "url": {
-          "raw": "{{baseUrl}}/categorias/findall",
-          "host": ["{{baseUrl}}"],
-          "path": ["categorias", "findall"]
-        }
-      }
-    },
-    {
-      "name": "4. Listar Categorias Ativas (200)",
-      "event": [
-        {
-          "listen": "test",
-          "script": {
-            "type": "text/javascript",
-            "exec": [
-              "pm.test('Status é 200 OK', function () {",
-              "    pm.response.to.have.status(200);",
-              "});",
-              "const json = pm.response.json();",
-              "pm.test('Todas as categorias retornadas estão ativas', function () {",
-              "    pm.expect(json).to.be.an('array');",
-              "    json.forEach(item => pm.expect(item.ativo).to.eql(true));",
-              "});"
-            ]
-          }
-        }
-      ],
-      "request": {
-        "method": "GET",
-        "header": [],
-        "url": {
-          "raw": "{{baseUrl}}/categorias/ativas",
-          "host": ["{{baseUrl}}"],
-          "path": ["categorias", "ativas"]
-        }
-      }
-    },
-    {
-      "name": "5a. Buscar Categoria por ID Existente (200)",
-      "event": [
-        {
-          "listen": "test",
-          "script": {
-            "type": "text/javascript",
-            "exec": [
-              "pm.test('Status é 200 OK', function () {",
-              "    pm.response.to.have.status(200);",
-              "});",
-              "const json = pm.response.json();",
-              "pm.test('ID corresponde ao solicitado', function () {",
-              "    pm.expect(json.id).to.eql(Number(pm.collectionVariables.get('categoriaId')));",
-              "});"
-            ]
-          }
-        }
-      ],
-      "request": {
-        "method": "GET",
-        "header": [],
-        "url": {
-          "raw": "{{baseUrl}}/categorias/findbyid/{{categoriaId}}",
-          "host": ["{{baseUrl}}"],
-          "path": ["categorias", "findbyid", "{{categoriaId}}"]
-        }
-      }
-    },
-    {
-      "name": "5b. Buscar Categoria por ID Inexistente (404)",
-      "event": [
-        {
-          "listen": "test",
-          "script": {
-            "type": "text/javascript",
-            "exec": [
-              "pm.test('Status é 404 Not Found', function () {",
-              "    pm.response.to.have.status(404);",
-              "});"
-            ]
-          }
-        }
-      ],
-      "request": {
-        "method": "GET",
-        "header": [],
-        "url": {
-          "raw": "{{baseUrl}}/categorias/findbyid/9999",
-          "host": ["{{baseUrl}}"],
-          "path": ["categorias", "findbyid", "9999"]
-        }
-      }
-    },
-    {
-      "name": "6a. Atualizar Categoria Existente (200)",
-      "event": [
-        {
-          "listen": "test",
-          "script": {
-            "type": "text/javascript",
-            "exec": [
-              "pm.test('Status é 200 OK', function () {",
-              "    pm.response.to.have.status(200);",
-              "});",
-              "const json = pm.response.json();",
-              "pm.test('Dados atualizados com mesmo id', function () {",
-              "    pm.expect(json.id).to.eql(Number(pm.collectionVariables.get('categoriaId')));",
-              "    pm.expect(json.nome).to.eql('Bebidas Geladas');",
-              "    pm.expect(json.descricao).to.eql('Gelados');",
-              "    pm.expect(json.ativo).to.eql(true);",
-              "});"
-            ]
-          }
-        }
-      ],
-      "request": {
-        "method": "PUT",
-        "header": [
-          {
-            "key": "Content-Type",
-            "value": "application/json"
-          }
-        ],
-        "body": {
-          "mode": "raw",
-          "raw": "{\n  \"nome\": \"Bebidas Geladas\",\n  \"descricao\": \"Gelados\",\n  \"ativo\": true\n}",
-          "options": {
-            "raw": {
-              "language": "json"
-            }
-          }
-        },
-        "url": {
-          "raw": "{{baseUrl}}/categorias/update/{{categoriaId}}",
-          "host": ["{{baseUrl}}"],
-          "path": ["categorias", "update", "{{categoriaId}}"]
-        }
-      }
-    },
-    {
-      "name": "6b. Atualizar Categoria Inexistente (404)",
-      "event": [
-        {
-          "listen": "test",
-          "script": {
-            "type": "text/javascript",
-            "exec": [
-              "pm.test('Status é 404 Not Found', function () {",
-              "    pm.response.to.have.status(404);",
-              "});"
-            ]
-          }
-        }
-      ],
-      "request": {
-        "method": "PUT",
-        "header": [
-          {
-            "key": "Content-Type",
-            "value": "application/json"
-          }
-        ],
-        "body": {
-          "mode": "raw",
-          "raw": "{\n  \"nome\": \"Bebidas Geladas\",\n  \"descricao\": \"Gelados\",\n  \"ativo\": true\n}",
-          "options": {
-            "raw": {
-              "language": "json"
-            }
-          }
-        },
-        "url": {
-          "raw": "{{baseUrl}}/categorias/update/9999",
-          "host": ["{{baseUrl}}"],
-          "path": ["categorias", "update", "9999"]
-        }
-      }
-    },
-    {
-      "name": "6c. Atualizar Categoria com Payload Inválido (400)",
-      "event": [
-        {
-          "listen": "test",
-          "script": {
-            "type": "text/javascript",
-            "exec": [
-              "pm.test('Status é 400 Bad Request', function () {",
-              "    pm.response.to.have.status(400);",
-              "});",
-              "pm.test('Contém mensagem de nome obrigatório', function () {",
-              "    pm.expect(pm.response.text()).to.include('O nome da categoria é obrigatório.');",
-              "});"
-            ]
-          }
-        }
-      ],
-      "request": {
-        "method": "PUT",
-        "header": [
-          {
-            "key": "Content-Type",
-            "value": "application/json"
-          }
-        ],
-        "body": {
-          "mode": "raw",
-          "raw": "{\n  \"nome\": \"   \",\n  \"descricao\": \"Inválida\"\n}",
-          "options": {
-            "raw": {
-              "language": "json"
-            }
-          }
-        },
-        "url": {
-          "raw": "{{baseUrl}}/categorias/update/{{categoriaId}}",
-          "host": ["{{baseUrl}}"],
-          "path": ["categorias", "update", "{{categoriaId}}"]
-        }
-      }
-    },
-    {
-      "name": "7a. Inativar Categoria Existente (204)",
-      "event": [
-        {
-          "listen": "test",
-          "script": {
-            "type": "text/javascript",
-            "exec": [
-              "pm.test('Status é 204 No Content', function () {",
-              "    pm.response.to.have.status(204);",
-              "});"
-            ]
-          }
-        }
-      ],
-      "request": {
-        "method": "DELETE",
-        "header": [],
-        "url": {
-          "raw": "{{baseUrl}}/categorias/delete/{{categoriaId}}",
-          "host": ["{{baseUrl}}"],
-          "path": ["categorias", "delete", "{{categoriaId}}"]
-        }
-      }
-    },
-    {
-      "name": "7b. Inativar Categoria Inexistente (404)",
-      "event": [
-        {
-          "listen": "test",
-          "script": {
-            "type": "text/javascript",
-            "exec": [
-              "pm.test('Status é 404 Not Found', function () {",
-              "    pm.response.to.have.status(404);",
-              "});"
-            ]
-          }
-        }
-      ],
-      "request": {
-        "method": "DELETE",
-        "header": [],
-        "url": {
-          "raw": "{{baseUrl}}/categorias/delete/9999",
-          "host": ["{{baseUrl}}"],
-          "path": ["categorias", "delete", "9999"]
-        }
-      }
-    },
-    {
-      "name": "7c. Confirmar Inativação Lógica Pós-DELETE (200)",
-      "event": [
-        {
-          "listen": "test",
-          "script": {
-            "type": "text/javascript",
-            "exec": [
-              "pm.test('Status é 200 OK', function () {",
-              "    pm.response.to.have.status(200);",
-              "});",
-              "const json = pm.response.json();",
-              "pm.test('Categoria preservada com ativo === false (DOM-05)', function () {",
-              "    pm.expect(json.id).to.eql(Number(pm.collectionVariables.get('categoriaId')));",
-              "    pm.expect(json.ativo).to.eql(false);",
-              "});"
-            ]
-          }
-        }
-      ],
-      "request": {
-        "method": "GET",
-        "header": [],
-        "url": {
-          "raw": "{{baseUrl}}/categorias/findbyid/{{categoriaId}}",
-          "host": ["{{baseUrl}}"],
-          "path": ["categorias", "findbyid", "{{categoriaId}}"]
-        }
-      }
-    }
-  ]
+    "info":  {
+                 "name":  "SGCR - Task 03 - Categorias",
+                 "description":  "Roteiro de testes REST do módulo Categoria (/categorias).",
+                 "schema":  "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+             },
+    "variable":  [
+                     {
+                         "key":  "baseUrl",
+                         "value":  "http://localhost:8080",
+                         "type":  "string"
+                     },
+                     {
+                         "key":  "categoriaId",
+                         "value":  "1",
+                         "type":  "string"
+                     },
+                     {
+                         "key":  "token",
+                         "value":  "",
+                         "type":  "string"
+                     }
+                 ],
+    "item":  [
+                 {
+                     "name":  "0. Autenticar Admin e capturar JWT (200)",
+                     "event":  [
+                                   {
+                                       "listen":  "test",
+                                       "script":  {
+                                                      "type":  "text/javascript",
+                                                      "exec":  [
+                                                                   "pm.test(\u0027Status é 200 OK\u0027, function () {",
+                                                                   "    pm.response.to.have.status(200);",
+                                                                   "});",
+                                                                   "const json = pm.response.json();",
+                                                                   "pm.test(\u0027Token JWT retornado\u0027, function () {",
+                                                                   "    pm.expect(json.token).to.be.a(\u0027string\u0027).and.not.be.empty;",
+                                                                   "});",
+                                                                   "pm.collectionVariables.set(\u0027token\u0027, json.token);"
+                                                               ]
+                                                  }
+                                   }
+                               ],
+                     "request":  {
+                                     "auth":  {
+                                                  "type":  "noauth"
+                                              },
+                                     "method":  "POST",
+                                     "header":  [
+                                                    {
+                                                        "key":  "Content-Type",
+                                                        "value":  "application/json"
+                                                    }
+                                                ],
+                                     "body":  {
+                                                  "mode":  "raw",
+                                                  "raw":  "{\n  \"username\": \"admin\",\n  \"senha\": \"1234\"\n}",
+                                                  "options":  {
+                                                                  "raw":  {
+                                                                              "language":  "json"
+                                                                          }
+                                                              }
+                                              },
+                                     "url":  {
+                                                 "raw":  "{{baseUrl}}/funcionarios/autenticar",
+                                                 "host":  [
+                                                              "{{baseUrl}}"
+                                                          ],
+                                                 "path":  [
+                                                              "funcionarios",
+                                                              "autenticar"
+                                                          ]
+                                             }
+                                 }
+                 },
+                 {
+                     "name":  "1. Cadastrar Categoria (201)",
+                     "event":  [
+                                   {
+                                       "listen":  "test",
+                                       "script":  {
+                                                      "type":  "text/javascript",
+                                                      "exec":  [
+                                                                   "pm.test(\u0027Status é 201 Created\u0027, function () {",
+                                                                   "    pm.response.to.have.status(201);",
+                                                                   "});",
+                                                                   "const json = pm.response.json();",
+                                                                   "pm.test(\u0027Retorna id e ativo = true\u0027, function () {",
+                                                                   "    pm.expect(json.id).to.be.a(\u0027number\u0027);",
+                                                                   "    pm.expect(json.ativo).to.eql(true);",
+                                                                   "    pm.expect(json.nome).to.eql(\u0027Bebidas\u0027);",
+                                                                   "});",
+                                                                   "pm.collectionVariables.set(\u0027categoriaId\u0027, json.id);"
+                                                               ]
+                                                  }
+                                   }
+                               ],
+                     "request":  {
+                                     "method":  "POST",
+                                     "header":  [
+                                                    {
+                                                        "key":  "Content-Type",
+                                                        "value":  "application/json"
+                                                    }
+                                                ],
+                                     "body":  {
+                                                  "mode":  "raw",
+                                                  "raw":  "{\n  \"nome\": \"Bebidas\",\n  \"descricao\": \"Refrigerantes e sucos\"\n}",
+                                                  "options":  {
+                                                                  "raw":  {
+                                                                              "language":  "json"
+                                                                          }
+                                                              }
+                                              },
+                                     "url":  {
+                                                 "raw":  "{{baseUrl}}/categorias/save",
+                                                 "host":  [
+                                                              "{{baseUrl}}"
+                                                          ],
+                                                 "path":  [
+                                                              "categorias",
+                                                              "save"
+                                                          ]
+                                             }
+                                 }
+                 },
+                 {
+                     "name":  "2. Cadastrar Categoria Inválida - Sem Nome (400)",
+                     "event":  [
+                                   {
+                                       "listen":  "test",
+                                       "script":  {
+                                                      "type":  "text/javascript",
+                                                      "exec":  [
+                                                                   "pm.test(\u0027Status é 400 Bad Request\u0027, function () {",
+                                                                   "    pm.response.to.have.status(400);",
+                                                                   "});",
+                                                                   "pm.test(\u0027Contém mensagem de validação do nome\u0027, function () {",
+                                                                   "    pm.expect(pm.response.text()).to.include(\u0027O nome da categoria é obrigatório.\u0027);",
+                                                                   "});"
+                                                               ]
+                                                  }
+                                   }
+                               ],
+                     "request":  {
+                                     "method":  "POST",
+                                     "header":  [
+                                                    {
+                                                        "key":  "Content-Type",
+                                                        "value":  "application/json"
+                                                    }
+                                                ],
+                                     "body":  {
+                                                  "mode":  "raw",
+                                                  "raw":  "{\n  \"nome\": \"   \"\n}",
+                                                  "options":  {
+                                                                  "raw":  {
+                                                                              "language":  "json"
+                                                                          }
+                                                              }
+                                              },
+                                     "url":  {
+                                                 "raw":  "{{baseUrl}}/categorias/save",
+                                                 "host":  [
+                                                              "{{baseUrl}}"
+                                                          ],
+                                                 "path":  [
+                                                              "categorias",
+                                                              "save"
+                                                          ]
+                                             }
+                                 }
+                 },
+                 {
+                     "name":  "3. Listar Todas as Categorias (200)",
+                     "event":  [
+                                   {
+                                       "listen":  "test",
+                                       "script":  {
+                                                      "type":  "text/javascript",
+                                                      "exec":  [
+                                                                   "pm.test(\u0027Status é 200 OK\u0027, function () {",
+                                                                   "    pm.response.to.have.status(200);",
+                                                                   "});",
+                                                                   "const json = pm.response.json();",
+                                                                   "pm.test(\u0027Retorna lista com id\u0027, function () {",
+                                                                   "    pm.expect(json).to.be.an(\u0027array\u0027).that.is.not.empty;",
+                                                                   "    pm.expect(json[0].id).to.be.a(\u0027number\u0027);",
+                                                                   "});"
+                                                               ]
+                                                  }
+                                   }
+                               ],
+                     "request":  {
+                                     "method":  "GET",
+                                     "header":  [
+
+                                                ],
+                                     "url":  {
+                                                 "raw":  "{{baseUrl}}/categorias/findall",
+                                                 "host":  [
+                                                              "{{baseUrl}}"
+                                                          ],
+                                                 "path":  [
+                                                              "categorias",
+                                                              "findall"
+                                                          ]
+                                             }
+                                 }
+                 },
+                 {
+                     "name":  "4. Listar Categorias Ativas (200)",
+                     "event":  [
+                                   {
+                                       "listen":  "test",
+                                       "script":  {
+                                                      "type":  "text/javascript",
+                                                      "exec":  [
+                                                                   "pm.test(\u0027Status é 200 OK\u0027, function () {",
+                                                                   "    pm.response.to.have.status(200);",
+                                                                   "});",
+                                                                   "const json = pm.response.json();",
+                                                                   "pm.test(\u0027Todas as categorias retornadas estão ativas\u0027, function () {",
+                                                                   "    pm.expect(json).to.be.an(\u0027array\u0027);",
+                                                                   "    json.forEach(item =\u003e pm.expect(item.ativo).to.eql(true));",
+                                                                   "});"
+                                                               ]
+                                                  }
+                                   }
+                               ],
+                     "request":  {
+                                     "method":  "GET",
+                                     "header":  [
+
+                                                ],
+                                     "url":  {
+                                                 "raw":  "{{baseUrl}}/categorias/ativas",
+                                                 "host":  [
+                                                              "{{baseUrl}}"
+                                                          ],
+                                                 "path":  [
+                                                              "categorias",
+                                                              "ativas"
+                                                          ]
+                                             }
+                                 }
+                 },
+                 {
+                     "name":  "5a. Buscar Categoria por ID Existente (200)",
+                     "event":  [
+                                   {
+                                       "listen":  "test",
+                                       "script":  {
+                                                      "type":  "text/javascript",
+                                                      "exec":  [
+                                                                   "pm.test(\u0027Status é 200 OK\u0027, function () {",
+                                                                   "    pm.response.to.have.status(200);",
+                                                                   "});",
+                                                                   "const json = pm.response.json();",
+                                                                   "pm.test(\u0027ID corresponde ao solicitado\u0027, function () {",
+                                                                   "    pm.expect(json.id).to.eql(Number(pm.collectionVariables.get(\u0027categoriaId\u0027)));",
+                                                                   "});"
+                                                               ]
+                                                  }
+                                   }
+                               ],
+                     "request":  {
+                                     "method":  "GET",
+                                     "header":  [
+
+                                                ],
+                                     "url":  {
+                                                 "raw":  "{{baseUrl}}/categorias/findbyid/{{categoriaId}}",
+                                                 "host":  [
+                                                              "{{baseUrl}}"
+                                                          ],
+                                                 "path":  [
+                                                              "categorias",
+                                                              "findbyid",
+                                                              "{{categoriaId}}"
+                                                          ]
+                                             }
+                                 }
+                 },
+                 {
+                     "name":  "5b. Buscar Categoria por ID Inexistente (404)",
+                     "event":  [
+                                   {
+                                       "listen":  "test",
+                                       "script":  {
+                                                      "type":  "text/javascript",
+                                                      "exec":  [
+                                                                   "pm.test(\u0027Status é 404 Not Found\u0027, function () {",
+                                                                   "    pm.response.to.have.status(404);",
+                                                                   "});"
+                                                               ]
+                                                  }
+                                   }
+                               ],
+                     "request":  {
+                                     "method":  "GET",
+                                     "header":  [
+
+                                                ],
+                                     "url":  {
+                                                 "raw":  "{{baseUrl}}/categorias/findbyid/9999",
+                                                 "host":  [
+                                                              "{{baseUrl}}"
+                                                          ],
+                                                 "path":  [
+                                                              "categorias",
+                                                              "findbyid",
+                                                              "9999"
+                                                          ]
+                                             }
+                                 }
+                 },
+                 {
+                     "name":  "6a. Atualizar Categoria Existente (200)",
+                     "event":  [
+                                   {
+                                       "listen":  "test",
+                                       "script":  {
+                                                      "type":  "text/javascript",
+                                                      "exec":  [
+                                                                   "pm.test(\u0027Status é 200 OK\u0027, function () {",
+                                                                   "    pm.response.to.have.status(200);",
+                                                                   "});",
+                                                                   "const json = pm.response.json();",
+                                                                   "pm.test(\u0027Dados atualizados com mesmo id\u0027, function () {",
+                                                                   "    pm.expect(json.id).to.eql(Number(pm.collectionVariables.get(\u0027categoriaId\u0027)));",
+                                                                   "    pm.expect(json.nome).to.eql(\u0027Bebidas Geladas\u0027);",
+                                                                   "    pm.expect(json.descricao).to.eql(\u0027Gelados\u0027);",
+                                                                   "    pm.expect(json.ativo).to.eql(true);",
+                                                                   "});"
+                                                               ]
+                                                  }
+                                   }
+                               ],
+                     "request":  {
+                                     "method":  "PUT",
+                                     "header":  [
+                                                    {
+                                                        "key":  "Content-Type",
+                                                        "value":  "application/json"
+                                                    }
+                                                ],
+                                     "body":  {
+                                                  "mode":  "raw",
+                                                  "raw":  "{\n  \"nome\": \"Bebidas Geladas\",\n  \"descricao\": \"Gelados\",\n  \"ativo\": true\n}",
+                                                  "options":  {
+                                                                  "raw":  {
+                                                                              "language":  "json"
+                                                                          }
+                                                              }
+                                              },
+                                     "url":  {
+                                                 "raw":  "{{baseUrl}}/categorias/update/{{categoriaId}}",
+                                                 "host":  [
+                                                              "{{baseUrl}}"
+                                                          ],
+                                                 "path":  [
+                                                              "categorias",
+                                                              "update",
+                                                              "{{categoriaId}}"
+                                                          ]
+                                             }
+                                 }
+                 },
+                 {
+                     "name":  "6b. Atualizar Categoria Inexistente (404)",
+                     "event":  [
+                                   {
+                                       "listen":  "test",
+                                       "script":  {
+                                                      "type":  "text/javascript",
+                                                      "exec":  [
+                                                                   "pm.test(\u0027Status é 404 Not Found\u0027, function () {",
+                                                                   "    pm.response.to.have.status(404);",
+                                                                   "});"
+                                                               ]
+                                                  }
+                                   }
+                               ],
+                     "request":  {
+                                     "method":  "PUT",
+                                     "header":  [
+                                                    {
+                                                        "key":  "Content-Type",
+                                                        "value":  "application/json"
+                                                    }
+                                                ],
+                                     "body":  {
+                                                  "mode":  "raw",
+                                                  "raw":  "{\n  \"nome\": \"Bebidas Geladas\",\n  \"descricao\": \"Gelados\",\n  \"ativo\": true\n}",
+                                                  "options":  {
+                                                                  "raw":  {
+                                                                              "language":  "json"
+                                                                          }
+                                                              }
+                                              },
+                                     "url":  {
+                                                 "raw":  "{{baseUrl}}/categorias/update/9999",
+                                                 "host":  [
+                                                              "{{baseUrl}}"
+                                                          ],
+                                                 "path":  [
+                                                              "categorias",
+                                                              "update",
+                                                              "9999"
+                                                          ]
+                                             }
+                                 }
+                 },
+                 {
+                     "name":  "6c. Atualizar Categoria com Payload Inválido (400)",
+                     "event":  [
+                                   {
+                                       "listen":  "test",
+                                       "script":  {
+                                                      "type":  "text/javascript",
+                                                      "exec":  [
+                                                                   "pm.test(\u0027Status é 400 Bad Request\u0027, function () {",
+                                                                   "    pm.response.to.have.status(400);",
+                                                                   "});",
+                                                                   "pm.test(\u0027Contém mensagem de nome obrigatório\u0027, function () {",
+                                                                   "    pm.expect(pm.response.text()).to.include(\u0027O nome da categoria é obrigatório.\u0027);",
+                                                                   "});"
+                                                               ]
+                                                  }
+                                   }
+                               ],
+                     "request":  {
+                                     "method":  "PUT",
+                                     "header":  [
+                                                    {
+                                                        "key":  "Content-Type",
+                                                        "value":  "application/json"
+                                                    }
+                                                ],
+                                     "body":  {
+                                                  "mode":  "raw",
+                                                  "raw":  "{\n  \"nome\": \"   \",\n  \"descricao\": \"Inválida\"\n}",
+                                                  "options":  {
+                                                                  "raw":  {
+                                                                              "language":  "json"
+                                                                          }
+                                                              }
+                                              },
+                                     "url":  {
+                                                 "raw":  "{{baseUrl}}/categorias/update/{{categoriaId}}",
+                                                 "host":  [
+                                                              "{{baseUrl}}"
+                                                          ],
+                                                 "path":  [
+                                                              "categorias",
+                                                              "update",
+                                                              "{{categoriaId}}"
+                                                          ]
+                                             }
+                                 }
+                 },
+                 {
+                     "name":  "7a. Inativar Categoria Existente (204)",
+                     "event":  [
+                                   {
+                                       "listen":  "test",
+                                       "script":  {
+                                                      "type":  "text/javascript",
+                                                      "exec":  [
+                                                                   "pm.test(\u0027Status é 204 No Content\u0027, function () {",
+                                                                   "    pm.response.to.have.status(204);",
+                                                                   "});"
+                                                               ]
+                                                  }
+                                   }
+                               ],
+                     "request":  {
+                                     "method":  "DELETE",
+                                     "header":  [
+
+                                                ],
+                                     "url":  {
+                                                 "raw":  "{{baseUrl}}/categorias/delete/{{categoriaId}}",
+                                                 "host":  [
+                                                              "{{baseUrl}}"
+                                                          ],
+                                                 "path":  [
+                                                              "categorias",
+                                                              "delete",
+                                                              "{{categoriaId}}"
+                                                          ]
+                                             }
+                                 }
+                 },
+                 {
+                     "name":  "7b. Inativar Categoria Inexistente (404)",
+                     "event":  [
+                                   {
+                                       "listen":  "test",
+                                       "script":  {
+                                                      "type":  "text/javascript",
+                                                      "exec":  [
+                                                                   "pm.test(\u0027Status é 404 Not Found\u0027, function () {",
+                                                                   "    pm.response.to.have.status(404);",
+                                                                   "});"
+                                                               ]
+                                                  }
+                                   }
+                               ],
+                     "request":  {
+                                     "method":  "DELETE",
+                                     "header":  [
+
+                                                ],
+                                     "url":  {
+                                                 "raw":  "{{baseUrl}}/categorias/delete/9999",
+                                                 "host":  [
+                                                              "{{baseUrl}}"
+                                                          ],
+                                                 "path":  [
+                                                              "categorias",
+                                                              "delete",
+                                                              "9999"
+                                                          ]
+                                             }
+                                 }
+                 },
+                 {
+                     "name":  "7c. Confirmar Inativação Lógica Pós-DELETE (200)",
+                     "event":  [
+                                   {
+                                       "listen":  "test",
+                                       "script":  {
+                                                      "type":  "text/javascript",
+                                                      "exec":  [
+                                                                   "pm.test(\u0027Status é 200 OK\u0027, function () {",
+                                                                   "    pm.response.to.have.status(200);",
+                                                                   "});",
+                                                                   "const json = pm.response.json();",
+                                                                   "pm.test(\u0027Categoria preservada com ativo === false (DOM-05)\u0027, function () {",
+                                                                   "    pm.expect(json.id).to.eql(Number(pm.collectionVariables.get(\u0027categoriaId\u0027)));",
+                                                                   "    pm.expect(json.ativo).to.eql(false);",
+                                                                   "});"
+                                                               ]
+                                                  }
+                                   }
+                               ],
+                     "request":  {
+                                     "method":  "GET",
+                                     "header":  [
+
+                                                ],
+                                     "url":  {
+                                                 "raw":  "{{baseUrl}}/categorias/findbyid/{{categoriaId}}",
+                                                 "host":  [
+                                                              "{{baseUrl}}"
+                                                          ],
+                                                 "path":  [
+                                                              "categorias",
+                                                              "findbyid",
+                                                              "{{categoriaId}}"
+                                                          ]
+                                             }
+                                 }
+                 }
+             ],
+    "auth":  {
+                 "type":  "bearer",
+                 "bearer":  [
+                                {
+                                    "key":  "token",
+                                    "value":  "{{token}}",
+                                    "type":  "string"
+                                }
+                            ]
+             }
 }

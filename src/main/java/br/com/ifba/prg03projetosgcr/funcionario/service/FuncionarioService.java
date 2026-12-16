@@ -25,4 +25,6 @@ public interface FuncionarioService {
     Funcionario update(Funcionario funcionario);
 
     void delete(Long id);
+
+    void alterarSenha(String usernameAutenticado, String senhaAtual, String novaSenha);
 }

@@ -1,0 +1,921 @@
+{
+  "info": {
+    "name": "SGCR - Sprint B: Módulo de Lembretes de Cobrança (PB-06 / PB-07)",
+    "description": "Valida ponta a ponta o fluxo de lembretes, cálculo FIFO, máquina de estados, RBAC e envio WhatsApp.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:8080",
+      "type": "string"
+    },
+    {
+      "key": "adminToken",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "clienteSemDividaId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "clienteDevedorId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "categoriaId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "produtoId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "lembreteEnviadoId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "lembretePendenteId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "lembreteCancelarId",
+      "value": "",
+      "type": "string"
+    }
+  ],
+  "item": [
+    {
+      "name": "1. Login ADMIN (200)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status é 200 OK', function () {",
+              "    pm.response.to.have.status(200);",
+              "});",
+              "const json = pm.response.json();",
+              "pm.expect(json.token).to.be.a('string').and.not.be.empty;",
+              "pm.collectionVariables.set('adminToken', json.token);"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"username\": \"admin\",\n  \"senha\": \"1234\"\n}"
+        },
+        "url": {
+          "raw": "{{baseUrl}}/funcionarios/autenticar",
+          "host": ["{{baseUrl}}"],
+          "path": ["funcionarios", "autenticar"]
+        }
+      }
+    },
+    {
+      "name": "2. Acesso sem token em GET /lembretes/elegiveis (401)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status é 401 Unauthorized', function () {",
+              "    pm.response.to.have.status(401);",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/lembretes/elegiveis",
+          "host": ["{{baseUrl}}"],
+          "path": ["lembretes", "elegiveis"]
+        }
+      }
+    },
+    {
+      "name": "3a. Criar Cliente sem Dívida (201)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status é 201 Created', function () {",
+              "    pm.response.to.have.status(201);",
+              "});",
+              "const json = pm.response.json();",
+              "pm.collectionVariables.set('clienteSemDividaId', json.id);"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{adminToken}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"nome\": \"Cliente Sem Divida\",\n  \"telefone\": \"77988887777\",\n  \"endereco\": null\n}"
+        },
+        "url": {
+          "raw": "{{baseUrl}}/clientes/save",
+          "host": ["{{baseUrl}}"],
+          "path": ["clientes", "save"]
+        }
+      }
+    },
+    {
+      "name": "3b. Criar Cliente Devedor (201)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status é 201 Created', function () {",
+              "    pm.response.to.have.status(201);",
+              "});",
+              "const json = pm.response.json();",
+              "pm.collectionVariables.set('clienteDevedorId', json.id);"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{adminToken}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"nome\": \"Cliente Devedor Teste\",\n  \"telefone\": \"77999998888\",\n  \"endereco\": null\n}"
+        },
+        "url": {
+          "raw": "{{baseUrl}}/clientes/save",
+          "host": ["{{baseUrl}}"],
+          "path": ["clientes", "save"]
+        }
+      }
+    },
+    {
+      "name": "3c. Criar Categoria (201)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status é 201 Created', function () {",
+              "    pm.response.to.have.status(201);",
+              "});",
+              "const json = pm.response.json();",
+              "pm.collectionVariables.set('categoriaId', json.id);"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{adminToken}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"nome\": \"Mercearia Lembrete\"\n}"
+        },
+        "url": {
+          "raw": "{{baseUrl}}/categorias/save",
+          "host": ["{{baseUrl}}"],
+          "path": ["categorias", "save"]
+        }
+      }
+    },
+    {
+      "name": "3d. Criar Produto (201)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status é 201 Created', function () {",
+              "    pm.response.to.have.status(201);",
+              "});",
+              "const json = pm.response.json();",
+              "pm.collectionVariables.set('produtoId', json.id);"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{adminToken}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"nome\": \"Produto Fiado\",\n  \"precoUnidade\": 150.0,\n  \"precoCusto\": 100.0,\n  \"quantidadeEstoque\": 10,\n  \"categoriaId\": {{categoriaId}}\n}"
+        },
+        "url": {
+          "raw": "{{baseUrl}}/produtos/save",
+          "host": ["{{baseUrl}}"],
+          "path": ["produtos", "save"]
+        }
+      }
+    },
+    {
+      "name": "3e. Criar Venda FIADO Finalizada (201)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status é 201 Created', function () {",
+              "    pm.response.to.have.status(201);",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{adminToken}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"clienteId\": {{clienteDevedorId}},\n  \"formaPagamento\": \"FIADO\",\n  \"itens\": [\n    {\n      \"produtoId\": {{produtoId}},\n      \"quantidade\": 1\n    }\n  ]\n}"
+        },
+        "url": {
+          "raw": "{{baseUrl}}/vendas/save",
+          "host": ["{{baseUrl}}"],
+          "path": ["vendas", "save"]
+        }
+      }
+    },
+    {
+      "name": "4. GET /lembretes/elegiveis?page=0&size=10 (200)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status é 200 OK', function () {",
+              "    pm.response.to.have.status(200);",
+              "});",
+              "const json = pm.response.json();",
+              "pm.expect(json.content).to.be.an('array');"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{adminToken}}"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/lembretes/elegiveis?page=0&size=10",
+          "host": ["{{baseUrl}}"],
+          "path": ["lembretes", "elegiveis"],
+          "query": [
+            { "key": "page", "value": "0" },
+            { "key": "size", "value": "10" }
+          ]
+        }
+      }
+    },
+    {
+      "name": "5. POST /lembretes/disparar com WHATSAPP (201)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status é 201 Created', function () {",
+              "    pm.response.to.have.status(201);",
+              "});",
+              "const json = pm.response.json();",
+              "pm.expect(json.status).to.eql('ENVIADO');",
+              "pm.expect(json.linkWhatsApp).to.be.a('string');",
+              "pm.expect(json.linkWhatsApp).to.include('https://wa.me/55');",
+              "pm.collectionVariables.set('lembreteEnviadoId', json.id);"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{adminToken}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"clienteId\": {{clienteDevedorId}},\n  \"canal\": \"WHATSAPP\",\n  \"mensagem\": \"Olá, prezado cliente, seu saldo está pendente.\"\n}"
+        },
+        "url": {
+          "raw": "{{baseUrl}}/lembretes/disparar",
+          "host": ["{{baseUrl}}"],
+          "path": ["lembretes", "disparar"]
+        }
+      }
+    },
+    {
+      "name": "6. POST /lembretes/save com TELEFONE (201)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status é 201 Created', function () {",
+              "    pm.response.to.have.status(201);",
+              "});",
+              "const json = pm.response.json();",
+              "pm.expect(json.status).to.eql('PENDENTE');",
+              "pm.expect(json.dataEnvio).to.be.null;",
+              "pm.expect(json.linkWhatsApp).to.be.null;",
+              "pm.collectionVariables.set('lembretePendenteId', json.id);"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{adminToken}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"clienteId\": {{clienteDevedorId}},\n  \"canal\": \"TELEFONE\",\n  \"mensagem\": \"Cobrança via ligação telefônica.\"\n}"
+        },
+        "url": {
+          "raw": "{{baseUrl}}/lembretes/save",
+          "host": ["{{baseUrl}}"],
+          "path": ["lembretes", "save"]
+        }
+      }
+    },
+    {
+      "name": "7. GET /lembretes/findall e findbyid",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status é 200 OK', function () {",
+              "    pm.response.to.have.status(200);",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{adminToken}}"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/lembretes/findall?page=0&size=10&status=ENVIADO",
+          "host": ["{{baseUrl}}"],
+          "path": ["lembretes", "findall"],
+          "query": [
+            { "key": "page", "value": "0" },
+            { "key": "size", "value": "10" },
+            { "key": "status", "value": "ENVIADO" }
+          ]
+        }
+      }
+    },
+    {
+      "name": "7b. GET /lembretes/findbyid/{lembreteEnviadoId}",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status é 200 OK', function () {",
+              "    pm.response.to.have.status(200);",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{adminToken}}"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/lembretes/findbyid/{{lembreteEnviadoId}}",
+          "host": ["{{baseUrl}}"],
+          "path": ["lembretes", "findbyid", "{{lembreteEnviadoId}}"]
+        }
+      }
+    },
+    {
+      "name": "8. PATCH /lembretes/disparar/{lembretePendenteId} (200) + Re-disparo (400) + Cancelar enviado (400)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status é 200 OK ao disparar pendente', function () {",
+              "    pm.response.to.have.status(200);",
+              "    pm.expect(pm.response.json().status).to.eql('ENVIADO');",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "PATCH",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{adminToken}}"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/lembretes/disparar/{{lembretePendenteId}}",
+          "host": ["{{baseUrl}}"],
+          "path": ["lembretes", "disparar", "{{lembretePendenteId}}"]
+        }
+      }
+    },
+    {
+      "name": "8b. Tentativa de disparar novamente o já enviado (400)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status é 400 Bad Request', function () {",
+              "    pm.response.to.have.status(400);",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "PATCH",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{adminToken}}"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/lembretes/disparar/{{lembretePendenteId}}",
+          "host": ["{{baseUrl}}"],
+          "path": ["lembretes", "disparar", "{{lembretePendenteId}}"]
+        }
+      }
+    },
+    {
+      "name": "8c. Tentativa de cancelar lembrete já enviado (400)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status é 400 Bad Request ao cancelar enviado', function () {",
+              "    pm.response.to.have.status(400);",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "PATCH",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{adminToken}}"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/lembretes/cancelar/{{lembreteEnviadoId}}",
+          "host": ["{{baseUrl}}"],
+          "path": ["lembretes", "cancelar", "{{lembreteEnviadoId}}"]
+        }
+      }
+    },
+    {
+      "name": "9. POST novo pendente + PATCH cancelar (200) + Disparar cancelado (400)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status é 201 Created para novo pendente', function () {",
+              "    pm.response.to.have.status(201);",
+              "});",
+              "const json = pm.response.json();",
+              "pm.collectionVariables.set('lembreteCancelarId', json.id);"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{adminToken}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"clienteId\": {{clienteDevedorId}},\n  \"canal\": \"PRESENCIAL\",\n  \"mensagem\": \"Lembrete a ser cancelado.\"\n}"
+        },
+        "url": {
+          "raw": "{{baseUrl}}/lembretes/save",
+          "host": ["{{baseUrl}}"],
+          "path": ["lembretes", "save"]
+        }
+      }
+    },
+    {
+      "name": "9b. PATCH /lembretes/cancelar/{lembreteCancelarId} (200)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status é 200 OK', function () {",
+              "    pm.response.to.have.status(200);",
+              "    pm.expect(pm.response.json().status).to.eql('CANCELADO');",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "PATCH",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{adminToken}}"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/lembretes/cancelar/{{lembreteCancelarId}}",
+          "host": ["{{baseUrl}}"],
+          "path": ["lembretes", "cancelar", "{{lembreteCancelarId}}"]
+        }
+      }
+    },
+    {
+      "name": "9c. Tentativa de disparar cancelado (400)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status é 400 Bad Request', function () {",
+              "    pm.response.to.have.status(400);",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "PATCH",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{adminToken}}"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/lembretes/disparar/{{lembreteCancelarId}}",
+          "host": ["{{baseUrl}}"],
+          "path": ["lembretes", "disparar", "{{lembreteCancelarId}}"]
+        }
+      }
+    },
+    {
+      "name": "10. Testes de Erro (Cliente sem dívida 400, Mensagem em branco 400, ID 999999 404)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status é 400 Bad Request para cliente sem dívida', function () {",
+              "    pm.response.to.have.status(400);",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{adminToken}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"clienteId\": {{clienteSemDividaId}},\n  \"canal\": \"WHATSAPP\",\n  \"mensagem\": \"Tentativa com cliente sem dívida.\"\n}"
+        },
+        "url": {
+          "raw": "{{baseUrl}}/lembretes/save",
+          "host": ["{{baseUrl}}"],
+          "path": ["lembretes", "save"]
+        }
+      }
+    },
+    {
+      "name": "10b. Mensagem em branco (400)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status é 400 Bad Request para mensagem em branco', function () {",
+              "    pm.response.to.have.status(400);",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{adminToken}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"clienteId\": {{clienteDevedorId}},\n  \"canal\": \"WHATSAPP\",\n  \"mensagem\": \"   \"\n}"
+        },
+        "url": {
+          "raw": "{{baseUrl}}/lembretes/save",
+          "host": ["{{baseUrl}}"],
+          "path": ["lembretes", "save"]
+        }
+      }
+    },
+    {
+      "name": "10c. ID inexistente GET /lembretes/findbyid/999999 (404)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status é 404 Not Found', function () {",
+              "    pm.response.to.have.status(404);",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{adminToken}}"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/lembretes/findbyid/999999",
+          "host": ["{{baseUrl}}"],
+          "path": ["lembretes", "findbyid", "999999"]
+        }
+      }
+    },
+    {
+      "name": "11a. Limpeza lógica (Inativar Cliente Sem Dívida)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status é 204 No Content', function () {",
+              "    pm.response.to.have.status(204);",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "DELETE",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{adminToken}}"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/clientes/delete/{{clienteSemDividaId}}",
+          "host": ["{{baseUrl}}"],
+          "path": ["clientes", "delete", "{{clienteSemDividaId}}"]
+        }
+      }
+    },
+    {
+      "name": "11b. Limpeza lógica (Inativar Cliente Devedor)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status é 204 No Content', function () {",
+              "    pm.response.to.have.status(204);",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "DELETE",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{adminToken}}"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/clientes/delete/{{clienteDevedorId}}",
+          "host": ["{{baseUrl}}"],
+          "path": ["clientes", "delete", "{{clienteDevedorId}}"]
+        }
+      }
+    },
+    {
+      "name": "11c. Limpeza lógica (Inativar Produto)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status é 204 No Content', function () {",
+              "    pm.response.to.have.status(204);",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "DELETE",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{adminToken}}"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/produtos/delete/{{produtoId}}",
+          "host": ["{{baseUrl}}"],
+          "path": ["produtos", "delete", "{{produtoId}}"]
+        }
+      }
+    },
+    {
+      "name": "11d. Limpeza lógica (Inativar Categoria)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status é 204 No Content', function () {",
+              "    pm.response.to.have.status(204);",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "DELETE",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{adminToken}}"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/categorias/delete/{{categoriaId}}",
+          "host": ["{{baseUrl}}"],
+          "path": ["categorias", "delete", "{{categoriaId}}"]
+        }
+      }
+    }
+  ]
+}

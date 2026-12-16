@@ -2,9 +2,12 @@ package br.com.ifba.prg03projetosgcr.lembrete.service;
 
 import br.com.ifba.prg03projetosgcr.cliente.entity.Cliente;
 import br.com.ifba.prg03projetosgcr.cliente.repository.ClienteRepository;
+import br.com.ifba.prg03projetosgcr.funcionario.entity.Funcionario;
 import br.com.ifba.prg03projetosgcr.funcionario.repository.FuncionarioRepository;
 import br.com.ifba.prg03projetosgcr.infrastructure.exception.RecursoNaoEncontradoException;
+import br.com.ifba.prg03projetosgcr.infrastructure.exception.RegraNegocioException;
 import br.com.ifba.prg03projetosgcr.lembrete.dto.ClienteElegivelLembreteDTO;
+import br.com.ifba.prg03projetosgcr.lembrete.dto.LembreteRequestDTO;
 import br.com.ifba.prg03projetosgcr.lembrete.entity.Lembrete;
 import br.com.ifba.prg03projetosgcr.lembrete.entity.enums.StatusLembrete;
 import br.com.ifba.prg03projetosgcr.lembrete.repository.LembreteRepository;
@@ -99,6 +102,89 @@ public class LembreteServiceImpl implements LembreteService {
         log.debug("Buscando lembrete por ID: {}", id);
         return lembreteRepository.findByIdComRelacionamentos(id)
                 .orElseThrow(() -> new RecursoNaoEncontradoException("Lembrete não encontrado com o ID: " + id));
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public Lembrete dispararImediato(LembreteRequestDTO dto, String usernameAutenticado) {
+        log.info("Disparando lembrete imediato para cliente ID {} por '{}'", dto.clienteId(), usernameAutenticado);
+        Lembrete lembrete = montarLembreteInicial(dto, usernameAutenticado, StatusLembrete.ENVIADO);
+        lembrete.setDataEnvio(lembrete.getDataCriacao());
+        return lembreteRepository.save(lembrete);
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public Lembrete salvarPendente(LembreteRequestDTO dto, String usernameAutenticado) {
+        log.info("Salvando lembrete pendente para cliente ID {} por '{}'", dto.clienteId(), usernameAutenticado);
+        Lembrete lembrete = montarLembreteInicial(dto, usernameAutenticado, StatusLembrete.PENDENTE);
+        lembrete.setDataEnvio(null);
+        return lembreteRepository.save(lembrete);
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public Lembrete dispararPendente(Long id) {
+        log.info("Disparando lembrete pendente ID: {}", id);
+        Lembrete lembrete = findById(id);
+        validarClienteElegivel(lembrete.getCliente());
+        lembrete.disparar(LocalDateTime.now());
+        return lembreteRepository.save(lembrete);
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public Lembrete cancelar(Long id) {
+        log.info("Cancelando lembrete ID: {}", id);
+        Lembrete lembrete = findById(id);
+        lembrete.cancelar();
+        return lembreteRepository.save(lembrete);
+    }
+
+    private Lembrete montarLembreteInicial(
+            LembreteRequestDTO dto,
+            String usernameAutenticado,
+            StatusLembrete statusInicial) {
+        Cliente cliente = clienteRepository.findById(dto.clienteId())
+                .orElseThrow(() -> new RecursoNaoEncontradoException(
+                        "Cliente não encontrado com o ID informado (" + dto.clienteId() + ")."
+                ));
+        validarClienteElegivel(cliente);
+
+        Funcionario funcionario = funcionarioRepository.findByUsername(usernameAutenticado)
+                .filter(Funcionario::isAtivo)
+                .orElseThrow(() -> new RegraNegocioException(
+                        "Funcionário autenticado não encontrado ou inativo."
+                ));
+
+        LocalDateTime agora = LocalDateTime.now();
+        List<Venda> vendasFiado = vendaRepository.findVendasFiadoFinalizadasPorClientes(
+                List.of(cliente.getId()), FormaPagamento.FIADO, StatusVenda.FINALIZADA
+        );
+        AtrasoCalculado atraso = calcularAtrasoFifo(cliente.getSaldoDevedor(), vendasFiado, agora);
+
+        Lembrete lembrete = new Lembrete();
+        lembrete.setCliente(cliente);
+        lembrete.setFuncionario(funcionario);
+        lembrete.setValorCobrado(cliente.getSaldoDevedor());
+        lembrete.setDiasEmAtrasoSnapshot(atraso.diasEmAtraso());
+        lembrete.setMensagem(dto.mensagem().trim());
+        lembrete.setCanal(dto.canal());
+        lembrete.setStatus(statusInicial);
+        lembrete.setDataCriacao(agora);
+        return lembrete;
+    }
+
+    private void validarClienteElegivel(Cliente cliente) {
+        if (!cliente.isAtivo()) {
+            throw new RegraNegocioException("Não é possível registrar lembrete para cliente inativo.");
+        }
+        if (CLIENTE_NAO_IDENTIFICADO.equalsIgnoreCase(cliente.getNome())) {
+            throw new RegraNegocioException("Não é possível registrar lembrete para o cliente Não Identificado.");
+        }
+        if (cliente.getSaldoDevedor() <= 0.0) {
+            throw new RegraNegocioException("Não é possível registrar lembrete para cliente sem saldo devedor.");
+        }
     }
 
     protected AtrasoCalculado calcularAtrasoFifo(double saldoDevedor, List<Venda> vendasFiadoDesc, LocalDateTime agora) {

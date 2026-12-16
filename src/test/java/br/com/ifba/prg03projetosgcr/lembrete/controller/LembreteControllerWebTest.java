@@ -83,6 +83,12 @@ class LembreteControllerWebTest {
         mockMvc.perform(get("/lembretes/elegiveis").with(user("outro").roles("OUTRO")))
                 .andExpect(status().isForbidden());
 
+        mockMvc.perform(get("/lembretes/findall").with(user("outro").roles("OUTRO")))
+                .andExpect(status().isForbidden());
+
+        mockMvc.perform(get("/lembretes/findbyid/1").with(user("outro").roles("OUTRO")))
+                .andExpect(status().isForbidden());
+
         mockMvc.perform(post("/lembretes/disparar")
                         .with(user("outro").roles("OUTRO"))
                         .contentType(MediaType.APPLICATION_JSON)

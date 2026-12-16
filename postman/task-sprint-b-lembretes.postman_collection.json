@@ -145,7 +145,7 @@
         ],
         "body": {
           "mode": "raw",
-          "raw": "{\n  \"nome\": \"Cliente Sem Divida\",\n  \"telefone\": \"77988887777\",\n  \"cpf\": \"11144477701\",\n  \"endereco\": \"Rua A, 100\",\n  \"ativo\": true,\n  \"saldoDevedor\": 0.0\n}"
+          "raw": "{\n  \"nome\": \"Cliente Sem Divida\",\n  \"telefone\": \"77988887777\",\n  \"endereco\": null\n}"
         },
         "url": {
           "raw": "{{baseUrl}}/clientes/save",
@@ -185,7 +185,7 @@
         ],
         "body": {
           "mode": "raw",
-          "raw": "{\n  \"nome\": \"Cliente Devedor Teste\",\n  \"telefone\": \"77999998888\",\n  \"cpf\": \"22255588802\",\n  \"endereco\": \"Rua B, 200\",\n  \"ativo\": true,\n  \"saldoDevedor\": 150.0\n}"
+          "raw": "{\n  \"nome\": \"Cliente Devedor Teste\",\n  \"telefone\": \"77999998888\",\n  \"endereco\": null\n}"
         },
         "url": {
           "raw": "{{baseUrl}}/clientes/save",
@@ -265,7 +265,7 @@
         ],
         "body": {
           "mode": "raw",
-          "raw": "{\n  \"nome\": \"Produto Fiado\",\n  \"preco\": 150.0,\n  \"quantidadeEstoque\": 10,\n  \"categoriaId\": {{categoriaId}}\n}"
+          "raw": "{\n  \"nome\": \"Produto Fiado\",\n  \"precoUnidade\": 150.0,\n  \"precoCusto\": 100.0,\n  \"quantidadeEstoque\": 10,\n  \"categoriaId\": {{categoriaId}}\n}"
         },
         "url": {
           "raw": "{{baseUrl}}/produtos/save",
@@ -561,6 +561,36 @@
       }
     },
     {
+      "name": "8c. Tentativa de cancelar lembrete já enviado (400)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status é 400 Bad Request ao cancelar enviado', function () {",
+              "    pm.response.to.have.status(400);",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "PATCH",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{adminToken}}"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/lembretes/cancelar/{{lembreteEnviadoId}}",
+          "host": ["{{baseUrl}}"],
+          "path": ["lembretes", "cancelar", "{{lembreteEnviadoId}}"]
+        }
+      }
+    },
+    {
       "name": "9. POST novo pendente + PATCH cancelar (200) + Disparar cancelado (400)",
       "event": [
         {
@@ -768,7 +798,7 @@
       }
     },
     {
-      "name": "11. Limpeza lógica (Inativação de Clientes e Produtos criados para teste)",
+      "name": "11a. Limpeza lógica (Inativar Cliente Sem Dívida)",
       "event": [
         {
           "listen": "test",
@@ -794,6 +824,96 @@
           "raw": "{{baseUrl}}/clientes/delete/{{clienteSemDividaId}}",
           "host": ["{{baseUrl}}"],
           "path": ["clientes", "delete", "{{clienteSemDividaId}}"]
+        }
+      }
+    },
+    {
+      "name": "11b. Limpeza lógica (Inativar Cliente Devedor)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status é 204 No Content', function () {",
+              "    pm.response.to.have.status(204);",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "DELETE",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{adminToken}}"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/clientes/delete/{{clienteDevedorId}}",
+          "host": ["{{baseUrl}}"],
+          "path": ["clientes", "delete", "{{clienteDevedorId}}"]
+        }
+      }
+    },
+    {
+      "name": "11c. Limpeza lógica (Inativar Produto)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status é 204 No Content', function () {",
+              "    pm.response.to.have.status(204);",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "DELETE",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{adminToken}}"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/produtos/delete/{{produtoId}}",
+          "host": ["{{baseUrl}}"],
+          "path": ["produtos", "delete", "{{produtoId}}"]
+        }
+      }
+    },
+    {
+      "name": "11d. Limpeza lógica (Inativar Categoria)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status é 204 No Content', function () {",
+              "    pm.response.to.have.status(204);",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "DELETE",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{adminToken}}"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/categorias/delete/{{categoriaId}}",
+          "host": ["{{baseUrl}}"],
+          "path": ["categorias", "delete", "{{categoriaId}}"]
         }
       }
     }

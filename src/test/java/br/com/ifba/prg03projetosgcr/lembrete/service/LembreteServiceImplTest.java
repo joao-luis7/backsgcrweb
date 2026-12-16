@@ -251,6 +251,15 @@ class LembreteServiceImplTest {
         when(funcionarioRepository.findByUsername("inexistente")).thenReturn(Optional.empty());
         LembreteRequestDTO dto4 = new LembreteRequestDTO(4L, CanalLembrete.WHATSAPP, "Msg");
         assertThrows(RegraNegocioException.class, () -> service.salvarPendente(dto4, "inexistente"));
+
+        Funcionario funcInativo = new Funcionario();
+        funcInativo.setAtivo(false);
+        when(funcionarioRepository.findByUsername("funcInativo")).thenReturn(Optional.of(funcInativo));
+        assertThrows(RegraNegocioException.class, () -> service.salvarPendente(dto4, "funcInativo"));
+
+        when(clienteRepository.findById(999L)).thenReturn(Optional.empty());
+        LembreteRequestDTO dto5 = new LembreteRequestDTO(999L, CanalLembrete.WHATSAPP, "Msg");
+        assertThrows(RecursoNaoEncontradoException.class, () -> service.dispararImediato(dto5, "admin"));
     }
 
     @Test
@@ -273,9 +282,13 @@ class LembreteServiceImplTest {
         assertEquals(80.0, disparado.getValorCobrado());
         assertEquals(10, disparado.getDiasEmAtrasoSnapshot());
 
-        cliente.setSaldoDevedor(0.0);
-        when(lembreteRepository.findByIdComRelacionamentos(10L)).thenReturn(Optional.of(lembrete));
-        assertThrows(RegraNegocioException.class, () -> service.dispararPendente(10L));
+        Cliente clienteQuitado = criarCliente(2L, "Quitado", 0.0, true);
+        Lembrete pendenteQuitado = new Lembrete();
+        ReflectionTestUtils.setField(pendenteQuitado, "id", 11L);
+        pendenteQuitado.setCliente(clienteQuitado);
+        pendenteQuitado.setStatus(StatusLembrete.PENDENTE);
+        when(lembreteRepository.findByIdComRelacionamentos(11L)).thenReturn(Optional.of(pendenteQuitado));
+        assertThrows(RegraNegocioException.class, () -> service.dispararPendente(11L));
     }
 
     @Test

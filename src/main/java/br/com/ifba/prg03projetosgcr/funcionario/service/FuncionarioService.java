@@ -22,7 +22,9 @@ public interface FuncionarioService {
 
     Funcionario findById(Long id);
 
-    Funcionario update(Funcionario funcionario);
+    Funcionario update(Funcionario funcionario, String usernameAutenticado);
 
-    void delete(Long id);
+    void delete(Long id, String usernameAutenticado);
+
+    void alterarSenha(String usernameAutenticado, String senhaAtual, String novaSenha);
 }

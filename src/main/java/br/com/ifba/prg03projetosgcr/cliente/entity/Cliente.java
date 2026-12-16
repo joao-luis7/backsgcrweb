@@ -11,6 +11,7 @@ import jakarta.persistence.Entity;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.OneToOne;
 import jakarta.persistence.Table;
+import java.math.BigDecimal;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
@@ -37,8 +38,8 @@ public class Cliente extends PersistenceEntity{
     @Column(nullable = false)
     private boolean ativo;
     
-    @Column(name="saldo_devedor", nullable = false)
-    private double saldoDevedor;
+    @Column(name="saldo_devedor", nullable = false, precision = 12, scale = 2)
+    private BigDecimal saldoDevedor = BigDecimal.ZERO;
     
     @OneToOne(cascade = CascadeType.ALL, orphanRemoval = true) //qualquer operacao em Cliente reflete
                                                                //auto no Endereco
@@ -49,8 +50,8 @@ public class Cliente extends PersistenceEntity{
         this.ativo = false;
     }
     
-    public void atualizarSaldo(double valor){
-        this.saldoDevedor = valor;
+    public void atualizarSaldo(BigDecimal valor){
+        this.saldoDevedor = valor != null ? valor : BigDecimal.ZERO;
     }
 
 }

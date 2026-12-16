@@ -15,7 +15,7 @@ public record LoginRequestDTO(
         String username,
 
         @NotBlank(message = "A senha do funcionário é obrigatória.")
-        @Size(max = 100, message = "A senha deve ter no máximo 100 caracteres.")
+        @Size(max = 72, message = "A senha deve ter no máximo 72 caracteres.")
         String senha
 ) {
 }

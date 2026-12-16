@@ -24,7 +24,7 @@ public record FuncionarioUpdateRequestDTO(
         @Pattern(regexp = "^\\S+$", message = "O username não pode conter espaços em branco.")
         String username,
 
-        @Pattern(regexp = "^$|^(?=.*\\S).{4,100}$", message = "Quando informada, a senha deve ter entre 4 e 100 caracteres.")
+        @Pattern(regexp = "^$|^(?=.*\\S).{4,72}$", message = "Quando informada, a senha deve ter entre 4 e 72 caracteres.")
         String senha,
 
         @NotNull(message = "O perfil de acesso do funcionário é obrigatório.")

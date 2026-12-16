@@ -2,6 +2,7 @@ package br.com.ifba.prg03projetosgcr.dashboard.dto;
 
 import br.com.ifba.prg03projetosgcr.produto.dto.ProdutoResponseDTO;
 import br.com.ifba.prg03projetosgcr.produto.entity.Produto;
+import java.math.BigDecimal;
 import java.util.Collection;
 import java.util.List;
 
@@ -11,14 +12,14 @@ import java.util.List;
  * @author João Luis
  */
 public record DashboardResumoResponseDTO(
-        Double faturamentoDoDia,
+        BigDecimal faturamentoDoDia,
         Long totalVendasDoDia,
         Long totalClientesAtivos,
         List<ProdutoResponseDTO> produtosComEstoqueBaixo
 ) {
 
     public static DashboardResumoResponseDTO of(
-            Double faturamentoDoDia,
+            BigDecimal faturamentoDoDia,
             Long totalVendasDoDia,
             Long totalClientesAtivos,
             Collection<Produto> produtosEstoqueBaixo) {

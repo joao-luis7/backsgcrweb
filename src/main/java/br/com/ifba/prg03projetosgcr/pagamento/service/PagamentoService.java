@@ -5,6 +5,7 @@
 package br.com.ifba.prg03projetosgcr.pagamento.service;
 
 import br.com.ifba.prg03projetosgcr.pagamento.entity.Pagamento;
+import java.math.BigDecimal;
 import java.util.List;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -28,5 +29,5 @@ public interface PagamentoService {
     
     void delete(Long id);
     
-    public Double calcularFaturamentoUltimos30Dias();
+    BigDecimal calcularFaturamentoUltimos30Dias();
 }

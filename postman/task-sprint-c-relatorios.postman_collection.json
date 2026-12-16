@@ -1,0 +1,484 @@
+{
+  "info": {
+    "name": "SGCR - Sprint C: Painel de Relatórios Analíticos (PB-09)",
+    "description": "Valida os endpoints /relatorios/resumo, /relatorios/produtos-mais-vendidos e /relatorios/inadimplencia com RBAC ROLE_ADMIN, período vazio e bordas 400/401/403.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:8080",
+      "type": "string"
+    },
+    {
+      "key": "adminToken",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "caixaToken",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "caixaUsername",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "caixaId",
+      "value": "",
+      "type": "string"
+    }
+  ],
+  "item": [
+    {
+      "name": "1. Login ADMIN (200)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status é 200 OK', function () {",
+              "    pm.response.to.have.status(200);",
+              "});",
+              "const json = pm.response.json();",
+              "pm.expect(json.token).to.be.a('string').and.not.be.empty;",
+              "pm.collectionVariables.set('adminToken', json.token);"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"username\": \"admin\",\n  \"senha\": \"1234\"\n}"
+        },
+        "url": {
+          "raw": "{{baseUrl}}/funcionarios/autenticar",
+          "host": ["{{baseUrl}}"],
+          "path": ["funcionarios", "autenticar"]
+        }
+      }
+    },
+    {
+      "name": "2. Bloquear /relatorios/resumo sem token (401)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status é 401 Unauthorized', function () {",
+              "    pm.response.to.have.status(401);",
+              "});",
+              "const json = pm.response.json();",
+              "pm.expect(json.status).to.eql(401);"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/relatorios/resumo?dataInicio=2026-12-01&dataFim=2026-12-15",
+          "host": ["{{baseUrl}}"],
+          "path": ["relatorios", "resumo"],
+          "query": [
+            { "key": "dataInicio", "value": "2026-12-01" },
+            { "key": "dataFim", "value": "2026-12-15" }
+          ]
+        }
+      }
+    },
+    {
+      "name": "3. Criar usuário CAIXA temporário para teste RBAC (201)",
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const sufixo = Date.now();",
+              "pm.collectionVariables.set('caixaUsername', 'caixa_rel_' + sufixo);"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status é 201 Created', function () {",
+              "    pm.response.to.have.status(201);",
+              "});",
+              "const json = pm.response.json();",
+              "pm.collectionVariables.set('caixaId', json.id);"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Authorization", "value": "Bearer {{adminToken}}" },
+          { "key": "Content-Type", "value": "application/json" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"nome\": \"Operador Caixa Relatorio\",\n  \"username\": \"{{caixaUsername}}\",\n  \"senha\": \"SenhaForte123\",\n  \"perfil\": \"CAIXA\"\n}"
+        },
+        "url": {
+          "raw": "{{baseUrl}}/funcionarios/save",
+          "host": ["{{baseUrl}}"],
+          "path": ["funcionarios", "save"]
+        }
+      }
+    },
+    {
+      "name": "4. Login CAIXA (200)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status é 200 OK', function () {",
+              "    pm.response.to.have.status(200);",
+              "});",
+              "const json = pm.response.json();",
+              "pm.collectionVariables.set('caixaToken', json.token);"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"username\": \"{{caixaUsername}}\",\n  \"senha\": \"SenhaForte123\"\n}"
+        },
+        "url": {
+          "raw": "{{baseUrl}}/funcionarios/autenticar",
+          "host": ["{{baseUrl}}"],
+          "path": ["funcionarios", "autenticar"]
+        }
+      }
+    },
+    {
+      "name": "5. Bloquear CAIXA em /relatorios/resumo (403)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status é 403 Forbidden', function () {",
+              "    pm.response.to.have.status(403);",
+              "});",
+              "const json = pm.response.json();",
+              "pm.expect(json.status).to.eql(403);"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [
+          { "key": "Authorization", "value": "Bearer {{caixaToken}}" }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/relatorios/resumo?dataInicio=2026-12-01&dataFim=2026-12-15",
+          "host": ["{{baseUrl}}"],
+          "path": ["relatorios", "resumo"],
+          "query": [
+            { "key": "dataInicio", "value": "2026-12-01" },
+            { "key": "dataFim", "value": "2026-12-15" }
+          ]
+        }
+      }
+    },
+    {
+      "name": "6. GET /relatorios/resumo período atual (200)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status é 200 OK', function () {",
+              "    pm.response.to.have.status(200);",
+              "});",
+              "const json = pm.response.json();",
+              "pm.expect(json.totalVendido).to.be.a('number');",
+              "pm.expect(json.quantidadeVendas).to.be.a('number');",
+              "pm.expect(json.ticketMedio).to.be.a('number');",
+              "pm.expect(json.totalRecebidoFiado).to.be.a('number');",
+              "pm.expect(json.lucroEstimado).to.be.a('number');",
+              "pm.expect(json.faturamentoPorFormaPagamento).to.be.an('array');"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [
+          { "key": "Authorization", "value": "Bearer {{adminToken}}" }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/relatorios/resumo?dataInicio=2026-12-01&dataFim=2026-12-15",
+          "host": ["{{baseUrl}}"],
+          "path": ["relatorios", "resumo"],
+          "query": [
+            { "key": "dataInicio", "value": "2026-12-01" },
+            { "key": "dataFim", "value": "2026-12-15" }
+          ]
+        }
+      }
+    },
+    {
+      "name": "7. GET /relatorios/resumo período vazio (200 com zeros)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status é 200 OK', function () {",
+              "    pm.response.to.have.status(200);",
+              "});",
+              "const json = pm.response.json();",
+              "pm.expect(json.totalVendido).to.eql(0);",
+              "pm.expect(json.quantidadeVendas).to.eql(0);",
+              "pm.expect(json.ticketMedio).to.eql(0);",
+              "pm.expect(json.totalRecebidoFiado).to.eql(0);",
+              "pm.expect(json.lucroEstimado).to.eql(0);",
+              "pm.expect(json.faturamentoPorFormaPagamento).to.be.an('array').that.is.empty;"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [
+          { "key": "Authorization", "value": "Bearer {{adminToken}}" }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/relatorios/resumo?dataInicio=1999-01-01&dataFim=1999-01-31",
+          "host": ["{{baseUrl}}"],
+          "path": ["relatorios", "resumo"],
+          "query": [
+            { "key": "dataInicio", "value": "1999-01-01" },
+            { "key": "dataFim", "value": "1999-01-31" }
+          ]
+        }
+      }
+    },
+    {
+      "name": "8. GET /relatorios/produtos-mais-vendidos (200)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status é 200 OK', function () {",
+              "    pm.response.to.have.status(200);",
+              "});",
+              "const json = pm.response.json();",
+              "pm.expect(json).to.be.an('array');",
+              "pm.expect(json.length).to.be.at.most(5);"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [
+          { "key": "Authorization", "value": "Bearer {{adminToken}}" }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/relatorios/produtos-mais-vendidos?dataInicio=2026-12-01&dataFim=2026-12-15&limite=5",
+          "host": ["{{baseUrl}}"],
+          "path": ["relatorios", "produtos-mais-vendidos"],
+          "query": [
+            { "key": "dataInicio", "value": "2026-12-01" },
+            { "key": "dataFim", "value": "2026-12-15" },
+            { "key": "limite", "value": "5" }
+          ]
+        }
+      }
+    },
+    {
+      "name": "9. GET /relatorios/inadimplencia (200)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status é 200 OK', function () {",
+              "    pm.response.to.have.status(200);",
+              "});",
+              "const json = pm.response.json();",
+              "pm.expect(json).to.be.an('array');"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [
+          { "key": "Authorization", "value": "Bearer {{adminToken}}" }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/relatorios/inadimplencia?dataInicio=2026-12-01&dataFim=2026-12-15",
+          "host": ["{{baseUrl}}"],
+          "path": ["relatorios", "inadimplencia"],
+          "query": [
+            { "key": "dataInicio", "value": "2026-12-01" },
+            { "key": "dataFim", "value": "2026-12-15" }
+          ]
+        }
+      }
+    },
+    {
+      "name": "10. Erro período inválido dataInicio > dataFim (400)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status é 400 Bad Request', function () {",
+              "    pm.response.to.have.status(400);",
+              "});",
+              "const json = pm.response.json();",
+              "pm.expect(json.status).to.eql(400);"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [
+          { "key": "Authorization", "value": "Bearer {{adminToken}}" }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/relatorios/resumo?dataInicio=2026-12-20&dataFim=2026-12-10",
+          "host": ["{{baseUrl}}"],
+          "path": ["relatorios", "resumo"],
+          "query": [
+            { "key": "dataInicio", "value": "2026-12-20" },
+            { "key": "dataFim", "value": "2026-12-10" }
+          ]
+        }
+      }
+    },
+    {
+      "name": "11. Erro limite fora de [1, 50] (400)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status é 400 Bad Request', function () {",
+              "    pm.response.to.have.status(400);",
+              "});",
+              "const json = pm.response.json();",
+              "pm.expect(json.status).to.eql(400);"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [
+          { "key": "Authorization", "value": "Bearer {{adminToken}}" }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/relatorios/produtos-mais-vendidos?dataInicio=2026-12-01&dataFim=2026-12-15&limite=51",
+          "host": ["{{baseUrl}}"],
+          "path": ["relatorios", "produtos-mais-vendidos"],
+          "query": [
+            { "key": "dataInicio", "value": "2026-12-01" },
+            { "key": "dataFim", "value": "2026-12-15" },
+            { "key": "limite", "value": "51" }
+          ]
+        }
+      }
+    },
+    {
+      "name": "12. Erro parâmetro dataFim ausente (400)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status é 400 Bad Request', function () {",
+              "    pm.response.to.have.status(400);",
+              "});",
+              "const json = pm.response.json();",
+              "pm.expect(json.status).to.eql(400);"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [
+          { "key": "Authorization", "value": "Bearer {{adminToken}}" }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/relatorios/resumo?dataInicio=2026-12-01",
+          "host": ["{{baseUrl}}"],
+          "path": ["relatorios", "resumo"],
+          "query": [
+            { "key": "dataInicio", "value": "2026-12-01" }
+          ]
+        }
+      }
+    },
+    {
+      "name": "13. Cleanup: Inativar usuário CAIXA temporário (204)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status é 204 No Content', function () {",
+              "    pm.response.to.have.status(204);",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "DELETE",
+        "header": [
+          { "key": "Authorization", "value": "Bearer {{adminToken}}" }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/funcionarios/delete/{{caixaId}}",
+          "host": ["{{baseUrl}}"],
+          "path": ["funcionarios", "delete", "{{caixaId}}"]
+        }
+      }
+    }
+  ]
+}

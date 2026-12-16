@@ -3,6 +3,7 @@ package br.com.ifba.prg03projetosgcr.venda.dto;
 import br.com.ifba.prg03projetosgcr.pagamento.entity.FormaPagamento;
 import br.com.ifba.prg03projetosgcr.venda.entity.Venda;
 import br.com.ifba.prg03projetosgcr.venda.entity.enums.StatusVenda;
+import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.Collection;
 import java.util.List;
@@ -15,7 +16,7 @@ import java.util.List;
 public record VendaResponseDTO(
         Long id,
         LocalDateTime dataHora,
-        double valorTotal,
+        BigDecimal valorTotal,
         Long clienteId,
         String clienteNome,
         StatusVenda statusVenda,

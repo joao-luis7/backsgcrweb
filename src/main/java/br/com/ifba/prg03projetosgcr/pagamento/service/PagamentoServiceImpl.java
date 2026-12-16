@@ -9,6 +9,7 @@ import br.com.ifba.prg03projetosgcr.pagamento.entity.Pagamento;
 import br.com.ifba.prg03projetosgcr.pagamento.repository.PagamentoRepository;
 import br.com.ifba.prg03projetosgcr.util.ValidatorUtil;
 import jakarta.persistence.EntityManager;
+import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
@@ -39,7 +40,7 @@ public class PagamentoServiceImpl implements PagamentoService {
         log.info("Iniciando registro de pagamento no valor de R$ {}", pagamento.getValorTotal());
 
         validatorUtil.validateNotNull(pagamento.getFormaPagamento(), "A forma de pagamento é obrigatória.");
-        if (pagamento.getValorTotal() <= 0) {
+        if (pagamento.getValorTotal() == null || pagamento.getValorTotal().compareTo(BigDecimal.ZERO) <= 0) {
             throw new RegraNegocioException("Operação recusada: O valor do pagamento deve ser maior que zero.");
         }
 
@@ -51,24 +52,24 @@ public class PagamentoServiceImpl implements PagamentoService {
 
         Cliente clienteNoBanco = clienteService.findById(pagamento.getCliente().getId());
         pagamento.setCliente(clienteNoBanco);
-        double saldoAtual = clienteNoBanco.getSaldoDevedor();
+        BigDecimal saldoAtual = clienteNoBanco.getSaldoDevedor() != null ? clienteNoBanco.getSaldoDevedor() : BigDecimal.ZERO;
 
-        if (saldoAtual <= 0) {
+        if (saldoAtual.compareTo(BigDecimal.ZERO) <= 0) {
             log.warn("Tentativa de pagamento para cliente sem dívida. ID Cliente: {}", clienteNoBanco.getId());
             throw new RegraNegocioException("Operação recusada: o cliente não possui dívida");
         }
 
-        if (pagamento.getValorTotal() > saldoAtual && pagamento.getFormaPagamento() != FormaPagamento.FIADO) {
+        if (pagamento.getValorTotal().compareTo(saldoAtual) > 0 && pagamento.getFormaPagamento() != FormaPagamento.FIADO) {
             log.warn("Tentativa de pagamento maior que o saldo devedor. Valor: {}, Saldo: {}", pagamento.getValorTotal(), saldoAtual);
             throw new RegraNegocioException(String.format(
                     "Operação recusada: O valor do pagamento (R$ %.2f) não pode ser maior que o saldo devedor (R$ %.2f).",
                     pagamento.getValorTotal(), saldoAtual));
         }
 
-        double novoSaldo = saldoAtual;
+        BigDecimal novoSaldo = saldoAtual;
 
         if (pagamento.getFormaPagamento() != FormaPagamento.FIADO) {
-            novoSaldo = saldoAtual - pagamento.getValorTotal();
+            novoSaldo = saldoAtual.subtract(pagamento.getValorTotal()).max(BigDecimal.ZERO);
             clienteNoBanco.setSaldoDevedor(novoSaldo);
             clienteService.update(clienteNoBanco);
             log.debug("Saldo do cliente abatido. Novo saldo devedor: R$ {}", novoSaldo);
@@ -113,7 +114,8 @@ public class PagamentoServiceImpl implements PagamentoService {
         Cliente cliente = clienteService.findById(pagamento.getCliente().getId());
 
         if (pagamento.getFormaPagamento() != FormaPagamento.FIADO) {
-            double saldoRestaurado = cliente.getSaldoDevedor() + pagamento.getValorTotal();
+            BigDecimal saldoAtualCliente = cliente.getSaldoDevedor() != null ? cliente.getSaldoDevedor() : BigDecimal.ZERO;
+            BigDecimal saldoRestaurado = saldoAtualCliente.add(pagamento.getValorTotal());
             cliente.setSaldoDevedor(saldoRestaurado);
             clienteService.update(cliente);
             log.info("Pagamento deletado. Saldo do cliente restaurado para R$ {}", saldoRestaurado);
@@ -144,7 +146,8 @@ public class PagamentoServiceImpl implements PagamentoService {
 
         if (pagamentoAntigo.getFormaPagamento() != FormaPagamento.FIADO) {
             Cliente clienteAntigo = clienteService.findById(pagamentoAntigo.getCliente().getId());
-            clienteAntigo.setSaldoDevedor(clienteAntigo.getSaldoDevedor() + pagamentoAntigo.getValorTotal());
+            BigDecimal saldoAntigo = clienteAntigo.getSaldoDevedor() != null ? clienteAntigo.getSaldoDevedor() : BigDecimal.ZERO;
+            clienteAntigo.setSaldoDevedor(saldoAntigo.add(pagamentoAntigo.getValorTotal()));
             clienteService.update(clienteAntigo);
             log.debug("Valores originais restaurados no saldo do cliente (ID: {}) antes de aplicar atualização.", clienteAntigo.getId());
         }
@@ -156,12 +159,13 @@ public class PagamentoServiceImpl implements PagamentoService {
         pagamentoAtualizado.setCliente(clienteNovo);
 
         if (pagamentoAtualizado.getFormaPagamento() != FormaPagamento.FIADO) {
-            if (pagamentoAtualizado.getValorTotal() > clienteNovo.getSaldoDevedor()) {
+            BigDecimal saldoNovo = clienteNovo.getSaldoDevedor() != null ? clienteNovo.getSaldoDevedor() : BigDecimal.ZERO;
+            if (pagamentoAtualizado.getValorTotal().compareTo(saldoNovo) > 0) {
                 log.warn("Atualização recusada. O valor excede o saldo devedor do cliente.");
                 throw new RegraNegocioException("O valor editado excede o saldo devedor");
             }
 
-            clienteNovo.setSaldoDevedor(clienteNovo.getSaldoDevedor() - pagamentoAtualizado.getValorTotal());
+            clienteNovo.setSaldoDevedor(saldoNovo.subtract(pagamentoAtualizado.getValorTotal()).max(BigDecimal.ZERO));
             clienteService.update(clienteNovo);
             log.debug("Novos valores abatidos do saldo do cliente (ID: {})", clienteNovo.getId());
         }
@@ -173,9 +177,9 @@ public class PagamentoServiceImpl implements PagamentoService {
 
     @Override
     @Transactional(readOnly = true)
-    public Double calcularFaturamentoUltimos30Dias() {
+    public BigDecimal calcularFaturamentoUltimos30Dias() {
         LocalDateTime trintaDiasAtras = LocalDateTime.now().minusDays(30);
-        Double soma = pagamentoRepository.somarFaturamentoDesde(trintaDiasAtras);
-        return soma != null ? soma : 0.0;
+        BigDecimal soma = pagamentoRepository.somarFaturamentoDesde(trintaDiasAtras);
+        return soma != null ? soma : BigDecimal.ZERO;
     }
 }

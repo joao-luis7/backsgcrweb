@@ -15,6 +15,7 @@ import br.com.ifba.prg03projetosgcr.pagamento.entity.FormaPagamento;
 import br.com.ifba.prg03projetosgcr.venda.entity.Venda;
 import br.com.ifba.prg03projetosgcr.venda.entity.enums.StatusVenda;
 import br.com.ifba.prg03projetosgcr.venda.repository.VendaRepository;
+import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.time.temporal.ChronoUnit;
 import java.util.Collections;
@@ -36,7 +37,6 @@ public class LembreteServiceImpl implements LembreteService {
 
     private static final String CLIENTE_NAO_IDENTIFICADO = "Não Identificado";
     private static final int PRAZO_VENCIMENTO_DIAS = 30;
-    private static final double EPSILON = 0.0001;
 
     private final LembreteRepository lembreteRepository;
     private final ClienteRepository clienteRepository;
@@ -48,7 +48,7 @@ public class LembreteServiceImpl implements LembreteService {
     public Page<ClienteElegivelLembreteDTO> listarElegiveis(Pageable pageable) {
         log.debug("Listando clientes elegíveis para lembrete de cobrança: {}", pageable);
         Page<Cliente> paginaClientes = clienteRepository.findByAtivoTrueAndSaldoDevedorGreaterThanAndNomeNot(
-                0.0, CLIENTE_NAO_IDENTIFICADO, pageable
+                BigDecimal.ZERO, CLIENTE_NAO_IDENTIFICADO, pageable
         );
 
         if (paginaClientes.isEmpty()) {
@@ -182,22 +182,24 @@ public class LembreteServiceImpl implements LembreteService {
         if (CLIENTE_NAO_IDENTIFICADO.equalsIgnoreCase(cliente.getNome())) {
             throw new RegraNegocioException("Não é possível registrar lembrete para o cliente Não Identificado.");
         }
-        if (cliente.getSaldoDevedor() <= 0.0) {
+        if (cliente.getSaldoDevedor() == null || cliente.getSaldoDevedor().compareTo(BigDecimal.ZERO) <= 0) {
             throw new RegraNegocioException("Não é possível registrar lembrete para cliente sem saldo devedor.");
         }
     }
 
-    protected AtrasoCalculado calcularAtrasoFifo(double saldoDevedor, List<Venda> vendasFiadoDesc, LocalDateTime agora) {
-        if (saldoDevedor <= 0.0 || vendasFiadoDesc == null || vendasFiadoDesc.isEmpty()) {
+    protected AtrasoCalculado calcularAtrasoFifo(BigDecimal saldoDevedor, List<Venda> vendasFiadoDesc, LocalDateTime agora) {
+        if (saldoDevedor == null || saldoDevedor.compareTo(BigDecimal.ZERO) <= 0
+                || vendasFiadoDesc == null || vendasFiadoDesc.isEmpty()) {
             return new AtrasoCalculado(false, 0);
         }
 
-        double acumulado = 0.0;
+        BigDecimal acumulado = BigDecimal.ZERO;
         Venda maisAntigaEmAberto = null;
         for (Venda venda : vendasFiadoDesc) {
-            acumulado += venda.getValorTotal();
+            BigDecimal valorVenda = venda.getValorTotal() != null ? venda.getValorTotal() : BigDecimal.ZERO;
+            acumulado = acumulado.add(valorVenda);
             maisAntigaEmAberto = venda;
-            if (acumulado >= saldoDevedor - EPSILON) {
+            if (acumulado.compareTo(saldoDevedor) >= 0) {
                 break;
             }
         }

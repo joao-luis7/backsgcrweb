@@ -12,6 +12,8 @@ import br.com.ifba.prg03projetosgcr.venda.entity.ItemVenda;
 import br.com.ifba.prg03projetosgcr.venda.entity.Venda;
 import br.com.ifba.prg03projetosgcr.venda.entity.enums.StatusVenda;
 import br.com.ifba.prg03projetosgcr.venda.repository.VendaRepository;
+import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.Arrays;
@@ -79,7 +81,7 @@ public class VendaServiceImpl implements VendaService {
             venda.setCliente(clientePadrao);
         }
 
-        double totalVenda = 0.0;
+        BigDecimal totalVenda = BigDecimal.ZERO;
 
         for (ItemVenda item : venda.getItens()) {
             validatorUtil.validateValorMaiorQueZero(item.getQuantidade(), "quantidade do item");
@@ -92,11 +94,16 @@ public class VendaServiceImpl implements VendaService {
                 throw new RegraNegocioException("Estoque insuficiente para o produto: " + p.getNome());
             }
 
+            BigDecimal precoUnitario = p.getPrecoUnidade();
+            BigDecimal subtotal = precoUnitario
+                    .multiply(BigDecimal.valueOf(item.getQuantidade()))
+                    .setScale(2, RoundingMode.HALF_UP);
+
             item.setProduto(p);
             item.setVenda(venda);
-            item.setPrecoUnitario(p.getPrecoUnidade());
-            item.setSubtotal(p.getPrecoUnidade() * item.getQuantidade());
-            totalVenda += item.getSubtotal();
+            item.setPrecoUnitario(precoUnitario);
+            item.setSubtotal(subtotal);
+            totalVenda = totalVenda.add(subtotal);
 
             int estoqueAnterior = p.getQuantidadeEstoque();
             p.setQuantidadeEstoque(estoqueAnterior - item.getQuantidade());
@@ -111,8 +118,8 @@ public class VendaServiceImpl implements VendaService {
         if (venda.getFormaPagamento() == FormaPagamento.FIADO) {
             log.debug("Venda configurada como FIADO. Ajustando limite e dívida do cliente ID: {}", venda.getCliente().getId());
             Cliente cliente = clienteService.findById(venda.getCliente().getId());
-            double saldoAnterior = cliente.getSaldoDevedor();
-            cliente.setSaldoDevedor(cliente.getSaldoDevedor() + totalVenda);
+            BigDecimal saldoAnterior = cliente.getSaldoDevedor() != null ? cliente.getSaldoDevedor() : BigDecimal.ZERO;
+            cliente.setSaldoDevedor(saldoAnterior.add(totalVenda));
             log.debug("Saldo devedor do cliente ID {} modificado. Antigo: R$ {}, Novo: R$ {}", cliente.getId(), saldoAnterior, cliente.getSaldoDevedor());
             clienteService.update(cliente);
         }
@@ -146,8 +153,8 @@ public class VendaServiceImpl implements VendaService {
 
         if (venda.getFormaPagamento() == FormaPagamento.FIADO && venda.getCliente() != null) {
             Cliente cliente = venda.getCliente();
-            double saldoAnterior = cliente.getSaldoDevedor();
-            double novoSaldo = Math.max(saldoAnterior - venda.getValorTotal(), 0.0);
+            BigDecimal saldoAnterior = cliente.getSaldoDevedor() != null ? cliente.getSaldoDevedor() : BigDecimal.ZERO;
+            BigDecimal novoSaldo = saldoAnterior.subtract(venda.getValorTotal()).max(BigDecimal.ZERO);
 
             clienteService.atualizarSaldo(cliente.getId(), novoSaldo);
             log.debug("Estorno de FIADO efetuado no cliente ID {}. Saldo devedor reduzido de R$ {} para R$ {}",
@@ -183,7 +190,7 @@ public class VendaServiceImpl implements VendaService {
 
     @Override
     @Transactional(readOnly = true)
-    public Double calcularFaturamentoDoDia() {
+    public BigDecimal calcularFaturamentoDoDia() {
         log.debug("Calculando faturamento diário");
         LocalDateTime inicio = LocalDate.now().atStartOfDay();
         LocalDateTime fim = LocalDate.now().plusDays(1).atStartOfDay();
@@ -193,8 +200,8 @@ public class VendaServiceImpl implements VendaService {
                 StatusVenda.FINALIZADA
         );
 
-        Double faturamento = vendaRepository.calcularFaturamentoDoDia(inicio, fim, statusValidos);
-        return faturamento != null ? faturamento : 0.0;
+        BigDecimal faturamento = vendaRepository.calcularFaturamentoDoDia(inicio, fim, statusValidos);
+        return faturamento != null ? faturamento : BigDecimal.ZERO;
     }
 
     @Override

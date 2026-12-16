@@ -8,6 +8,7 @@ import br.com.ifba.prg03projetosgcr.cliente.service.ClienteService;
 import br.com.ifba.prg03projetosgcr.infrastructure.mapper.ObjectMapperUtil;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Positive;
+import java.math.BigDecimal;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -60,7 +61,7 @@ public class ClienteController {
 
         Cliente cliente = objectMapperUtil.map(dto, Cliente.class);
         cliente.setAtivo(dto.ativo() != null ? dto.ativo() : true);
-        cliente.setSaldoDevedor(0.0);
+        cliente.setSaldoDevedor(BigDecimal.ZERO);
 
         Cliente salvo = clienteService.save(cliente);
         return ResponseEntity.status(HttpStatus.CREATED).body(ClienteResponseDTO.fromEntity(salvo));

@@ -5,6 +5,7 @@
 package br.com.ifba.prg03projetosgcr.util;
 
 import br.com.ifba.prg03projetosgcr.infrastructure.exception.RegraNegocioException;
+import java.math.BigDecimal;
 import java.util.List;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
@@ -61,7 +62,13 @@ public class ValidatorUtil {
         log.debug("Endereço validado com sucesso");
     }
     
-    public void validateValorMaiorQueZero(double valor, String campo) {
+    public void validateValorMaiorQueZero(BigDecimal valor, String campo) {
+        if (valor == null || valor.compareTo(BigDecimal.ZERO) <= 0) {
+            throw new RegraNegocioException("O " + campo + " deve ser maior que zero.");
+        }
+    }
+
+    public void validateValorMaiorQueZero(int valor, String campo) {
         if (valor <= 0) {
             throw new RegraNegocioException("O " + campo + " deve ser maior que zero.");
         }

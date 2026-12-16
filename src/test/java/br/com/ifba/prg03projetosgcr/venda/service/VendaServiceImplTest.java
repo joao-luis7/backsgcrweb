@@ -138,6 +138,23 @@ class VendaServiceImplTest {
         assertEquals(StatusVenda.CANCELADA, venda.getStatusVenda());
     }
 
+    @Test
+    void findByClienteIdDeveRetornarVendasDoClienteOrdenadas() {
+        Cliente cliente = criarCliente(1L, "Maria", BigDecimal.ZERO);
+        Venda venda = new Venda();
+        ReflectionTestUtils.setField(venda, "id", 200L);
+        venda.setCliente(cliente);
+        venda.setValorTotal(new BigDecimal("25.00"));
+
+        when(vendaRepository.findByClienteIdOrderByDataHoraDesc(1L)).thenReturn(List.of(venda));
+
+        List<Venda> resultado = service.findByClienteId(1L);
+
+        assertEquals(1, resultado.size());
+        assertEquals(200L, resultado.get(0).getId());
+        verify(vendaRepository).findByClienteIdOrderByDataHoraDesc(1L);
+    }
+
     private Cliente criarCliente(Long id, String nome, BigDecimal saldo) {
         Cliente c = new Cliente();
         ReflectionTestUtils.setField(c, "id", id);

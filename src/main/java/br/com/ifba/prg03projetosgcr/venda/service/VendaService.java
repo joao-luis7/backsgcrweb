@@ -6,6 +6,7 @@ package br.com.ifba.prg03projetosgcr.venda.service;
 
 import br.com.ifba.prg03projetosgcr.venda.entity.Venda;
 import java.math.BigDecimal;
+import java.util.List;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 
@@ -17,6 +18,7 @@ import org.springframework.data.domain.Pageable;
 public interface VendaService {
     Venda realizarVenda(Venda venda);
     Page<Venda> findAll(Pageable pageable);
+    List<Venda> findByClienteId(Long idCliente);
     void cancelarVenda(Long id);
     Venda findByIdComItens(Long id);
     BigDecimal calcularFaturamentoDoDia();

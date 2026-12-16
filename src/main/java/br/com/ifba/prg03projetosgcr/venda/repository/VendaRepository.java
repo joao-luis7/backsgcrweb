@@ -38,6 +38,9 @@ public interface VendaRepository extends JpaRepository<Venda, Long> {
     // Otimizado para que a listagem de vendas na view já tenha os nomes dos clientes carregados
     @EntityGraph(attributePaths = "cliente")
     List<Venda> findByStatusVenda(StatusVenda statusVenda);
+
+    @EntityGraph(attributePaths = "cliente")
+    List<Venda> findByClienteIdOrderByDataHoraDesc(Long clienteId);
     
     //Fetch explícito do Cliente (herdado de Transacao)
     @EntityGraph(attributePaths = "cliente")

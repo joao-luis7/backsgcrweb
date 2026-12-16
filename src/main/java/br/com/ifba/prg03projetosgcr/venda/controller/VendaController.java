@@ -7,6 +7,7 @@ import br.com.ifba.prg03projetosgcr.venda.mapper.VendaMapper;
 import br.com.ifba.prg03projetosgcr.venda.service.VendaService;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Positive;
+import java.util.List;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.Page;
@@ -88,6 +89,19 @@ public class VendaController {
         log.debug("Requisição recebida para buscar venda detalhada (com itens) ID: {}", id);
         return ResponseEntity.status(HttpStatus.OK)
                 .body(vendaMapper.toResponseComItens(vendaService.findByIdComItens(id)));
+    }
+
+    /**
+     * Lista o histórico de vendas de um cliente específico ordenado da mais recente para a mais antiga.
+     * @param idCliente identificador positivo do cliente
+     * @return 200 OK com as vendas vinculadas ao cliente.
+     */
+    @GetMapping(path = "/cliente/{idCliente}", produces = MediaType.APPLICATION_JSON_VALUE)
+    public ResponseEntity<List<VendaResponseDTO>> findByClienteId(
+            @PathVariable("idCliente") @Positive(message = "O ID do cliente deve ser um número positivo.") Long idCliente) {
+        log.debug("Requisição recebida para buscar vendas do cliente ID: {}", idCliente);
+        return ResponseEntity.status(HttpStatus.OK)
+                .body(VendaResponseDTO.fromEntities(vendaService.findByClienteId(idCliente)));
     }
 
     /**

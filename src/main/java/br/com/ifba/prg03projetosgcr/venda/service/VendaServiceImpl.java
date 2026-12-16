@@ -221,4 +221,11 @@ public class VendaServiceImpl implements VendaService {
         Long quantidade = vendaRepository.contarVendasDoDia(inicio, fim, statusValidos);
         return quantidade != null ? quantidade : 0L;
     }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<Venda> findByClienteId(Long idCliente) {
+        log.debug("Buscando histórico de vendas do cliente ID: {}", idCliente);
+        return vendaRepository.findByClienteIdOrderByDataHoraDesc(idCliente);
+    }
 }

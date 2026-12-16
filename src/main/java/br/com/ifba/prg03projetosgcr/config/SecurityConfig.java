@@ -57,6 +57,7 @@ public class SecurityConfig {
                                 "/pagamentos/**"
                         ).hasAnyRole(ROLE_ADMIN, ROLE_CAIXA)
                         .requestMatchers("/clientes/**").hasAnyRole(ROLE_ADMIN, ROLE_CAIXA)
+                        .requestMatchers("/lembretes/**").hasAnyRole(ROLE_ADMIN, ROLE_CAIXA)
                         .requestMatchers(HttpMethod.POST, "/vendas/save", "/pagamentos/save").hasAnyRole(ROLE_ADMIN, ROLE_CAIXA)
                         .requestMatchers(HttpMethod.POST, "/categorias/**", "/produtos/**").hasRole(ROLE_ADMIN)
                         .requestMatchers(HttpMethod.PUT, "/categorias/**", "/produtos/**", "/pagamentos/update/**").hasRole(ROLE_ADMIN)

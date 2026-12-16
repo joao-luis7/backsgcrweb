@@ -20,6 +20,7 @@ import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.Setter;
 import lombok.NoArgsConstructor;
+import java.math.BigDecimal;
 import java.time.LocalDateTime;
 /**
  *
@@ -34,8 +35,8 @@ public abstract class Transacao extends PersistenceEntity{
     @Column(name = "data_hora", nullable = false)
     private LocalDateTime dataHora;
     
-    @Column(name = "valor_total", nullable = false)
-    private double valorTotal;
+    @Column(name = "valor_total", nullable = false, precision = 12, scale = 2)
+    private BigDecimal valorTotal;
     
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "cliente_id", nullable = false)

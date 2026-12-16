@@ -7,6 +7,7 @@ package br.com.ifba.prg03projetosgcr.venda.repository;
 import br.com.ifba.prg03projetosgcr.venda.entity.enums.StatusVenda;
 import br.com.ifba.prg03projetosgcr.pagamento.entity.FormaPagamento;
 import br.com.ifba.prg03projetosgcr.venda.entity.Venda;
+import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
@@ -53,7 +54,7 @@ public interface VendaRepository extends JpaRepository<Venda, Long> {
     
     // Calcula o faturamento apenas do dia de hoje
     @Query("SELECT SUM(v.valorTotal) FROM Venda v WHERE v.dataHora >= :inicio AND v.dataHora < :fim AND v.statusVenda IN (:statusList)")
-    Double calcularFaturamentoDoDia(
+    BigDecimal calcularFaturamentoDoDia(
         @Param("inicio") LocalDateTime inicio, 
         @Param("fim") LocalDateTime fim, 
         @Param("statusList") List<StatusVenda> statusList

@@ -1,6 +1,7 @@
 package br.com.ifba.prg03projetosgcr.cliente.dto;
 
 import br.com.ifba.prg03projetosgcr.cliente.entity.Cliente;
+import java.math.BigDecimal;
 import java.util.Collection;
 import java.util.List;
 
@@ -14,7 +15,7 @@ public record ClienteResponseDTO(
         String nome,
         String telefone,
         boolean ativo,
-        double saldoDevedor,
+        BigDecimal saldoDevedor,
         EnderecoResponseDTO endereco
 ) {
     public static ClienteResponseDTO fromEntity(Cliente cliente) {

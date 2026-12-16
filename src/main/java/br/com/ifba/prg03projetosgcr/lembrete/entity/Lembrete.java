@@ -14,6 +14,7 @@ import jakarta.persistence.FetchType;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
+import java.math.BigDecimal;
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
 import java.time.LocalDateTime;
@@ -38,8 +39,8 @@ public class Lembrete extends PersistenceEntity {
     @JoinColumn(name = "funcionario_id", nullable = false)
     private Funcionario funcionario;
 
-    @Column(name = "valor_cobrado", nullable = false)
-    private Double valorCobrado;
+    @Column(name = "valor_cobrado", nullable = false, precision = 12, scale = 2)
+    private BigDecimal valorCobrado;
 
     @Column(name = "dias_em_atraso_snapshot", nullable = false)
     private Integer diasEmAtrasoSnapshot;

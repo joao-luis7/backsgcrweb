@@ -12,6 +12,7 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import java.math.BigDecimal;
 import java.util.List;
 /**
  *
@@ -28,7 +29,7 @@ public class DashboardServiceImpl implements DashboardService{
 
     @Override
     @Transactional(readOnly = true)
-    public Double obterFaturamentoDoDia() {
+    public BigDecimal obterFaturamentoDoDia() {
         log.debug("Buscando faturamento do dia no dashboard");
         return vendaService.calcularFaturamentoDoDia();
     }

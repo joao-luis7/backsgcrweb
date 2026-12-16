@@ -5,6 +5,7 @@
 package br.com.ifba.prg03projetosgcr.cliente.service;
 
 import br.com.ifba.prg03projetosgcr.cliente.entity.Cliente;
+import java.math.BigDecimal;
 import java.util.List;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -28,7 +29,7 @@ public interface ClienteService {
     
     void delete (Long id);
     
-    void atualizarSaldo(Long id, double novoValor);
+    void atualizarSaldo(Long id, BigDecimal novoValor);
     
     Long contarClientesAtivosIdentificados();
 }

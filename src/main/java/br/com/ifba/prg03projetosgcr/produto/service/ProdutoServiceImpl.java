@@ -5,6 +5,7 @@ import br.com.ifba.prg03projetosgcr.infrastructure.exception.RegraNegocioExcepti
 import br.com.ifba.prg03projetosgcr.produto.entity.Produto;
 import br.com.ifba.prg03projetosgcr.produto.repository.ProdutoRepository;
 import br.com.ifba.prg03projetosgcr.util.ValidatorUtil;
+import java.math.BigDecimal;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -29,6 +30,9 @@ public class ProdutoServiceImpl implements ProdutoService {
     private void validarProduto(Produto produto) {
         validatorUtil.validateStringNotNullOrEmpty(produto.getNome(), "nome do produto");
         validatorUtil.validateValorMaiorQueZero(produto.getPrecoUnidade(), "preço de venda");
+        if (produto.getPrecoCusto() != null) {
+            validatorUtil.validateNaoNegativo(produto.getPrecoCusto(), "preço de custo");
+        }
         validatorUtil.validateNaoNegativo(produto.getQuantidadeEstoque(), "estoque");
 
         log.info("Validação do produto concluída com sucesso.");

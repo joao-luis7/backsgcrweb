@@ -41,7 +41,6 @@ public class RelatorioServiceImpl implements RelatorioService {
     private static final int PRAZO_VENCIMENTO_DIAS = 30;
     private static final int LIMITE_MINIMO_PRODUTOS = 1;
     private static final int LIMITE_MAXIMO_PRODUTOS = 50;
-    private static final double EPSILON = 0.0001;
 
     private final RelatorioRepository relatorioRepository;
 
@@ -60,23 +59,23 @@ public class RelatorioServiceImpl implements RelatorioService {
                 .map(item -> new FaturamentoFormaPagamentoDTO(
                         item.formaPagamento(),
                         item.quantidadeVendas() != null ? item.quantidadeVendas() : 0L,
-                        arredondar(item.valorTotal() != null ? item.valorTotal() : 0.0)
+                        escalaMonetaria(item.valorTotal())
                 ))
                 .toList();
 
         long quantidadeVendas = porForma.stream()
                 .mapToLong(FaturamentoFormaPagamentoDTO::quantidadeVendas)
                 .sum();
-        double totalVendido = arredondar(porForma.stream()
-                .mapToDouble(FaturamentoFormaPagamentoDTO::valorTotal)
-                .sum());
-        double ticketMedio = quantidadeVendas > 0
-                ? arredondar(totalVendido / quantidadeVendas)
-                : 0.0;
+        BigDecimal totalVendido = escalaMonetaria(porForma.stream()
+                .map(FaturamentoFormaPagamentoDTO::valorTotal)
+                .reduce(BigDecimal.ZERO, BigDecimal::add));
+        BigDecimal ticketMedio = quantidadeVendas > 0
+                ? totalVendido.divide(BigDecimal.valueOf(quantidadeVendas), 2, RoundingMode.HALF_UP)
+                : escalaMonetaria(BigDecimal.ZERO);
 
-        Double recebidoFiado = relatorioRepository.somarRecebidoFiadoNoPeriodo(
+        BigDecimal recebidoFiado = relatorioRepository.somarRecebidoFiadoNoPeriodo(
                 inicio, fimExclusivo, FormaPagamento.FIADO);
-        Double lucroEstimado = relatorioRepository.calcularLucroEstimadoNoPeriodo(
+        BigDecimal lucroEstimado = relatorioRepository.calcularLucroEstimadoNoPeriodo(
                 inicio, fimExclusivo, StatusVenda.CANCELADA);
 
         return new RelatorioResumoResponseDTO(
@@ -85,8 +84,8 @@ public class RelatorioServiceImpl implements RelatorioService {
                 totalVendido,
                 quantidadeVendas,
                 ticketMedio,
-                arredondar(recebidoFiado != null ? recebidoFiado : 0.0),
-                arredondar(lucroEstimado != null ? lucroEstimado : 0.0),
+                escalaMonetaria(recebidoFiado),
+                escalaMonetaria(lucroEstimado),
                 porForma
         );
     }
@@ -108,7 +107,7 @@ public class RelatorioServiceImpl implements RelatorioService {
                         p.produtoId(),
                         p.nomeProduto(),
                         p.quantidadeVendida() != null ? p.quantidadeVendida() : 0L,
-                        arredondar(p.totalFaturado() != null ? p.totalFaturado() : 0.0)
+                        escalaMonetaria(p.totalFaturado())
                 ))
                 .toList();
     }
@@ -142,13 +141,13 @@ public class RelatorioServiceImpl implements RelatorioService {
                     cliente.getId(), Collections.emptyList());
             InadimplenciaCalculada calculo = calcularInadimplenciaFifo(
                     cliente.getSaldoDevedor(), vendasFiadoDesc, referencia);
-            double valorVencidoArredondado = arredondar(calculo.valorVencido());
-            if (valorVencidoArredondado > 0.0) {
+            BigDecimal valorVencidoArredondado = escalaMonetaria(calculo.valorVencido());
+            if (valorVencidoArredondado.compareTo(BigDecimal.ZERO) > 0) {
                 inadimplentes.add(new InadimplenteRelatorioDTO(
                         cliente.getId(),
                         cliente.getNome(),
                         cliente.getTelefone(),
-                        arredondar(cliente.getSaldoDevedor()),
+                        escalaMonetaria(cliente.getSaldoDevedor()),
                         valorVencidoArredondado,
                         calculo.diasEmAtraso()
                 ));
@@ -157,7 +156,7 @@ public class RelatorioServiceImpl implements RelatorioService {
 
         inadimplentes.sort(Comparator
                 .comparingInt(InadimplenteRelatorioDTO::diasEmAtraso).reversed()
-                .thenComparing(Comparator.comparingDouble(InadimplenteRelatorioDTO::valorVencido).reversed())
+                .thenComparing(InadimplenteRelatorioDTO::valorVencido, Comparator.reverseOrder())
                 .thenComparing(InadimplenteRelatorioDTO::nomeCliente, String.CASE_INSENSITIVE_ORDER));
 
         return inadimplentes;
@@ -179,26 +178,28 @@ public class RelatorioServiceImpl implements RelatorioService {
     }
 
     protected InadimplenciaCalculada calcularInadimplenciaFifo(
-            double saldoDevedor, List<Venda> vendasFiadoDesc, LocalDateTime referencia) {
-        if (saldoDevedor <= EPSILON || vendasFiadoDesc == null || vendasFiadoDesc.isEmpty()) {
-            return new InadimplenciaCalculada(0.0, 0);
+            BigDecimal saldoDevedor, List<Venda> vendasFiadoDesc, LocalDateTime referencia) {
+        if (saldoDevedor == null || saldoDevedor.compareTo(BigDecimal.ZERO) <= 0
+                || vendasFiadoDesc == null || vendasFiadoDesc.isEmpty()) {
+            return new InadimplenciaCalculada(escalaMonetaria(BigDecimal.ZERO), 0);
         }
 
-        double restanteParaCobrir = saldoDevedor;
-        double valorVencido = 0.0;
+        BigDecimal restanteParaCobrir = saldoDevedor;
+        BigDecimal valorVencido = BigDecimal.ZERO;
         int maiorDiasEmAtraso = 0;
 
         for (Venda venda : vendasFiadoDesc) {
-            if (restanteParaCobrir <= EPSILON) {
+            if (restanteParaCobrir.compareTo(BigDecimal.ZERO) <= 0) {
                 break;
             }
-            double parcelaEmAberto = Math.min(venda.getValorTotal(), restanteParaCobrir);
-            restanteParaCobrir -= parcelaEmAberto;
+            BigDecimal valorVenda = venda.getValorTotal() != null ? venda.getValorTotal() : BigDecimal.ZERO;
+            BigDecimal parcelaEmAberto = valorVenda.min(restanteParaCobrir);
+            restanteParaCobrir = restanteParaCobrir.subtract(parcelaEmAberto);
 
             if (venda.getDataHora() != null) {
                 LocalDateTime vencimento = venda.getDataHora().plusDays(PRAZO_VENCIMENTO_DIAS);
                 if (vencimento.isBefore(referencia)) {
-                    valorVencido += parcelaEmAberto;
+                    valorVencido = valorVencido.add(parcelaEmAberto);
                     int dias = (int) Math.max(0, ChronoUnit.DAYS.between(vencimento, referencia));
                     if (dias > maiorDiasEmAtraso) {
                         maiorDiasEmAtraso = dias;
@@ -207,13 +208,13 @@ public class RelatorioServiceImpl implements RelatorioService {
             }
         }
 
-        return new InadimplenciaCalculada(valorVencido, maiorDiasEmAtraso);
+        return new InadimplenciaCalculada(escalaMonetaria(valorVencido), maiorDiasEmAtraso);
     }
 
-    private double arredondar(double valor) {
-        return BigDecimal.valueOf(valor).setScale(2, RoundingMode.HALF_UP).doubleValue();
+    private BigDecimal escalaMonetaria(BigDecimal valor) {
+        return (valor != null ? valor : BigDecimal.ZERO).setScale(2, RoundingMode.HALF_UP);
     }
 
-    protected record InadimplenciaCalculada(double valorVencido, int diasEmAtraso) {
+    protected record InadimplenciaCalculada(BigDecimal valorVencido, int diasEmAtraso) {
     }
 }

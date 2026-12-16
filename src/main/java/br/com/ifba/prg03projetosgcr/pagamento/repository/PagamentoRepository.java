@@ -5,6 +5,7 @@
 package br.com.ifba.prg03projetosgcr.pagamento.repository;
 
 import br.com.ifba.prg03projetosgcr.pagamento.entity.Pagamento;
+import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
@@ -43,5 +44,5 @@ public interface PagamentoRepository extends JpaRepository<Pagamento, Long> {
     
     // Faz a soma direto no banco de dados para máxima performance
     @Query("SELECT SUM(p.valorTotal) FROM Pagamento p WHERE p.dataHora >= :dataLimite")
-    Double somarFaturamentoDesde(@Param("dataLimite") LocalDateTime dataLimite);
+    BigDecimal somarFaturamentoDesde(@Param("dataLimite") LocalDateTime dataLimite);
 }

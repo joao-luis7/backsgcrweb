@@ -19,6 +19,7 @@ import br.com.ifba.prg03projetosgcr.relatorio.dto.RelatorioResumoResponseDTO;
 import br.com.ifba.prg03projetosgcr.relatorio.repository.RelatorioRepository;
 import br.com.ifba.prg03projetosgcr.venda.entity.Venda;
 import br.com.ifba.prg03projetosgcr.venda.entity.enums.StatusVenda;
+import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.Collections;
@@ -49,22 +50,23 @@ class RelatorioServiceImplTest {
 
         when(relatorioRepository.buscarFaturamentoPorFormaPagamento(inicioDt, fimDt, StatusVenda.CANCELADA))
                 .thenReturn(List.of(
-                        new FaturamentoFormaPagamentoDTO(FormaPagamento.PIX, 2L, 200.0),
-                        new FaturamentoFormaPagamentoDTO(FormaPagamento.DINHEIRO, 1L, 100.0)
+                        new FaturamentoFormaPagamentoDTO(FormaPagamento.PIX, 2L, new BigDecimal("200.00")),
+                        new FaturamentoFormaPagamentoDTO(FormaPagamento.DINHEIRO, 1L, new BigDecimal("100.00"))
                 ));
-        when(relatorioRepository.somarRecebidoFiadoNoPeriodo(inicioDt, fimDt, FormaPagamento.FIADO)).thenReturn(85.5);
+        when(relatorioRepository.somarRecebidoFiadoNoPeriodo(inicioDt, fimDt, FormaPagamento.FIADO))
+                .thenReturn(new BigDecimal("85.50"));
         when(relatorioRepository.calcularLucroEstimadoNoPeriodo(inicioDt, fimDt, StatusVenda.CANCELADA))
-                .thenReturn(120.345);
+                .thenReturn(new BigDecimal("120.345"));
 
         RelatorioResumoResponseDTO resumo = service.gerarResumo(inicio, fim);
 
         assertEquals(inicio, resumo.dataInicio());
         assertEquals(fim, resumo.dataFim());
-        assertEquals(300.0, resumo.totalVendido());
+        assertEquals(new BigDecimal("300.00"), resumo.totalVendido());
         assertEquals(3L, resumo.quantidadeVendas());
-        assertEquals(100.0, resumo.ticketMedio());
-        assertEquals(85.5, resumo.totalRecebidoFiado());
-        assertEquals(120.35, resumo.lucroEstimado());
+        assertEquals(new BigDecimal("100.00"), resumo.ticketMedio());
+        assertEquals(new BigDecimal("85.50"), resumo.totalRecebidoFiado());
+        assertEquals(new BigDecimal("120.35"), resumo.lucroEstimado());
         assertEquals(2, resumo.faturamentoPorFormaPagamento().size());
     }
 
@@ -77,18 +79,40 @@ class RelatorioServiceImplTest {
 
         when(relatorioRepository.buscarFaturamentoPorFormaPagamento(inicioDt, fimDt, StatusVenda.CANCELADA))
                 .thenReturn(Collections.emptyList());
-        when(relatorioRepository.somarRecebidoFiadoNoPeriodo(inicioDt, fimDt, FormaPagamento.FIADO)).thenReturn(0.0);
+        when(relatorioRepository.somarRecebidoFiadoNoPeriodo(inicioDt, fimDt, FormaPagamento.FIADO))
+                .thenReturn(BigDecimal.ZERO);
         when(relatorioRepository.calcularLucroEstimadoNoPeriodo(inicioDt, fimDt, StatusVenda.CANCELADA))
-                .thenReturn(0.0);
+                .thenReturn(BigDecimal.ZERO);
 
         RelatorioResumoResponseDTO resumo = service.gerarResumo(inicio, fim);
 
-        assertEquals(0.0, resumo.totalVendido());
+        assertEquals(new BigDecimal("0.00"), resumo.totalVendido());
         assertEquals(0L, resumo.quantidadeVendas());
-        assertEquals(0.0, resumo.ticketMedio());
-        assertEquals(0.0, resumo.totalRecebidoFiado());
-        assertEquals(0.0, resumo.lucroEstimado());
+        assertEquals(new BigDecimal("0.00"), resumo.ticketMedio());
+        assertEquals(new BigDecimal("0.00"), resumo.totalRecebidoFiado());
+        assertEquals(new BigDecimal("0.00"), resumo.lucroEstimado());
         assertTrue(resumo.faturamentoPorFormaPagamento().isEmpty());
+    }
+
+    @Test
+    void deveCalcularTicketMedioComDizimaPeriodicaUsandoHalfUp() {
+        LocalDate inicio = LocalDate.of(2026, 12, 1);
+        LocalDate fim = LocalDate.of(2026, 12, 15);
+        LocalDateTime inicioDt = inicio.atStartOfDay();
+        LocalDateTime fimDt = fim.plusDays(1).atStartOfDay();
+
+        when(relatorioRepository.buscarFaturamentoPorFormaPagamento(inicioDt, fimDt, StatusVenda.CANCELADA))
+                .thenReturn(List.of(new FaturamentoFormaPagamentoDTO(FormaPagamento.PIX, 3L, new BigDecimal("100.00"))));
+        when(relatorioRepository.somarRecebidoFiadoNoPeriodo(inicioDt, fimDt, FormaPagamento.FIADO))
+                .thenReturn(null);
+        when(relatorioRepository.calcularLucroEstimadoNoPeriodo(inicioDt, fimDt, StatusVenda.CANCELADA))
+                .thenReturn(null);
+
+        RelatorioResumoResponseDTO resumo = service.gerarResumo(inicio, fim);
+
+        assertEquals(new BigDecimal("33.33"), resumo.ticketMedio());
+        assertEquals(new BigDecimal("0.00"), resumo.totalRecebidoFiado());
+        assertEquals(new BigDecimal("0.00"), resumo.lucroEstimado());
     }
 
     @Test
@@ -116,7 +140,7 @@ class RelatorioServiceImplTest {
 
         when(relatorioRepository.buscarProdutosMaisVendidos(
                 inicioDt, fimDt, StatusVenda.CANCELADA, PageRequest.of(0, 5)))
-                .thenReturn(List.of(new ProdutoMaisVendidoDTO(4L, "Arroz 5kg", 35L, 1050.0)));
+                .thenReturn(List.of(new ProdutoMaisVendidoDTO(4L, "Arroz 5kg", 35L, new BigDecimal("1050.00"))));
 
         List<ProdutoMaisVendidoDTO> resultado = service.listarProdutosMaisVendidos(inicio, fim, 5);
 
@@ -124,7 +148,7 @@ class RelatorioServiceImplTest {
         assertEquals(4L, resultado.get(0).produtoId());
         assertEquals("Arroz 5kg", resultado.get(0).nomeProduto());
         assertEquals(35L, resultado.get(0).quantidadeVendida());
-        assertEquals(1050.0, resultado.get(0).totalFaturado());
+        assertEquals(new BigDecimal("1050.00"), resultado.get(0).totalFaturado());
     }
 
     @Test
@@ -151,22 +175,22 @@ class RelatorioServiceImplTest {
         LocalDate inicio = LocalDate.of(2026, 12, 1);
         LocalDate fim = LocalDate.of(2026, 12, 15);
 
-        Cliente clienteEmDia = criarCliente(1L, "Carlos Em Dia", "77999990001", 50.0);
-        Cliente clienteParcial = criarCliente(2L, "Ana Parcial", "77999990002", 80.0);
-        Cliente clienteAtrasada = criarCliente(3L, "Maria Souza", "77999998888", 150.0);
+        Cliente clienteEmDia = criarCliente(1L, "Carlos Em Dia", "77999990001", new BigDecimal("50.00"));
+        Cliente clienteParcial = criarCliente(2L, "Ana Parcial", "77999990002", new BigDecimal("80.00"));
+        Cliente clienteAtrasada = criarCliente(3L, "Maria Souza", "77999998888", new BigDecimal("150.00"));
 
         when(relatorioRepository.buscarClientesAtivosDevedores("Não Identificado"))
                 .thenReturn(List.of(clienteEmDia, clienteParcial, clienteAtrasada));
 
         // Carlos: venda recente (10 dias antes de dataFim) -> não vencida
-        Venda vCarlos = criarVendaFiado(clienteEmDia, 50.0, LocalDateTime.of(2026, 12, 5, 10, 0));
+        Venda vCarlos = criarVendaFiado(clienteEmDia, new BigDecimal("50.00"), LocalDateTime.of(2026, 12, 5, 10, 0));
 
         // Ana: saldoDevedor = 80 -> venda recente 50 (não vencida) + 30 restantes da venda antiga 70 (vencida há 10 dias)
-        Venda vAnaRecente = criarVendaFiado(clienteParcial, 50.0, LocalDateTime.of(2026, 12, 10, 10, 0));
-        Venda vAnaAntiga = criarVendaFiado(clienteParcial, 70.0, LocalDateTime.of(2026, 11, 5, 10, 0));
+        Venda vAnaRecente = criarVendaFiado(clienteParcial, new BigDecimal("50.00"), LocalDateTime.of(2026, 12, 10, 10, 0));
+        Venda vAnaAntiga = criarVendaFiado(clienteParcial, new BigDecimal("70.00"), LocalDateTime.of(2026, 11, 5, 10, 0));
 
         // Maria: saldoDevedor = 150 -> venda de 2026-10-08 (vencimento 2026-11-07 -> 38 dias em atraso em 2026-12-15)
-        Venda vMariaVencida = criarVendaFiado(clienteAtrasada, 150.0, LocalDateTime.of(2026, 10, 8, 10, 0));
+        Venda vMariaVencida = criarVendaFiado(clienteAtrasada, new BigDecimal("150.00"), LocalDateTime.of(2026, 10, 8, 10, 0));
 
         when(relatorioRepository.buscarVendasFiadoFinalizadasPorClientes(
                 eq(List.of(1L, 2L, 3L)), eq(FormaPagamento.FIADO), eq(StatusVenda.FINALIZADA)))
@@ -180,19 +204,42 @@ class RelatorioServiceImplTest {
         InadimplenteRelatorioDTO primeiro = resultado.get(0);
         assertEquals(3L, primeiro.clienteId());
         assertEquals("Maria Souza", primeiro.nomeCliente());
-        assertEquals(150.0, primeiro.saldoDevedor());
-        assertEquals(150.0, primeiro.valorVencido());
+        assertEquals(new BigDecimal("150.00"), primeiro.saldoDevedor());
+        assertEquals(new BigDecimal("150.00"), primeiro.valorVencido());
         assertEquals(38, primeiro.diasEmAtraso());
 
         InadimplenteRelatorioDTO segundo = resultado.get(1);
         assertEquals(2L, segundo.clienteId());
         assertEquals("Ana Parcial", segundo.nomeCliente());
-        assertEquals(80.0, segundo.saldoDevedor());
-        assertEquals(30.0, segundo.valorVencido());
+        assertEquals(new BigDecimal("80.00"), segundo.saldoDevedor());
+        assertEquals(new BigDecimal("30.00"), segundo.valorVencido());
         assertEquals(10, segundo.diasEmAtraso());
     }
 
-    private Cliente criarCliente(Long id, String nome, String telefone, double saldoDevedor) {
+    @Test
+    void deveCalcularInadimplenciaFifoComCentavosExatos() {
+        LocalDate inicio = LocalDate.of(2026, 12, 1);
+        LocalDate fim = LocalDate.of(2026, 12, 15);
+
+        // 70.33 (antiga vencida) + 49.67 (recente não vencida) = 120.00; após pagar 50.00 -> saldo 70.00 -> 20.33 vencidos
+        Cliente cliente = criarCliente(10L, "Joao Centavos", "77999997777", new BigDecimal("70.00"));
+        when(relatorioRepository.buscarClientesAtivosDevedores("Não Identificado"))
+                .thenReturn(List.of(cliente));
+
+        Venda recente = criarVendaFiado(cliente, new BigDecimal("49.67"), LocalDateTime.of(2026, 12, 10, 10, 0));
+        Venda antiga = criarVendaFiado(cliente, new BigDecimal("70.33"), LocalDateTime.of(2026, 11, 5, 10, 0));
+        when(relatorioRepository.buscarVendasFiadoFinalizadasPorClientes(
+                eq(List.of(10L)), eq(FormaPagamento.FIADO), eq(StatusVenda.FINALIZADA)))
+                .thenReturn(List.of(recente, antiga));
+
+        List<InadimplenteRelatorioDTO> resultado = service.listarInadimplentes(inicio, fim);
+
+        assertEquals(1, resultado.size());
+        assertEquals(new BigDecimal("20.33"), resultado.get(0).valorVencido());
+        assertEquals(10, resultado.get(0).diasEmAtraso());
+    }
+
+    private Cliente criarCliente(Long id, String nome, String telefone, BigDecimal saldoDevedor) {
         Cliente cliente = new Cliente();
         ReflectionTestUtils.setField(cliente, "id", id);
         cliente.setNome(nome);
@@ -202,7 +249,7 @@ class RelatorioServiceImplTest {
         return cliente;
     }
 
-    private Venda criarVendaFiado(Cliente cliente, double valorTotal, LocalDateTime dataHora) {
+    private Venda criarVendaFiado(Cliente cliente, BigDecimal valorTotal, LocalDateTime dataHora) {
         Venda venda = new Venda();
         venda.setCliente(cliente);
         venda.setValorTotal(valorTotal);

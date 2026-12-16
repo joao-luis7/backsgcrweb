@@ -7,6 +7,7 @@ import br.com.ifba.prg03projetosgcr.cliente.dto.EnderecoRequestDTO;
 import br.com.ifba.prg03projetosgcr.cliente.entity.Cliente;
 import br.com.ifba.prg03projetosgcr.produto.dto.ProdutoRequestDTO;
 import br.com.ifba.prg03projetosgcr.produto.entity.Produto;
+import java.math.BigDecimal;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 
@@ -34,7 +35,7 @@ class ObjectMapperUtilTest {
     @Test
     void deveIgnorarCategoriaIdEmModoStrictSemCorromperIdDoProduto() {
         ProdutoRequestDTO dto = new ProdutoRequestDTO(
-                "Arroz 5kg", "Tipo 1", 28.90, 20.00, 15, true, 99L
+                "Arroz 5kg", "Tipo 1", new BigDecimal("28.90"), new BigDecimal("20.00"), 15, true, 99L
         );
 
         Produto produto = objectMapperUtil.map(dto, Produto.class);
@@ -42,7 +43,7 @@ class ObjectMapperUtilTest {
         assertNull(produto.getId(), "MatchingStrategies.STRICT nunca deve mapear categoriaId para Produto.id");
         assertNull(produto.getCategoria());
         assertEquals("Arroz 5kg", produto.getNome());
-        assertEquals(28.90, produto.getPrecoUnidade());
+        assertEquals(new BigDecimal("28.90"), produto.getPrecoUnidade());
         assertEquals(15, produto.getQuantidadeEstoque());
     }
 
@@ -54,7 +55,7 @@ class ObjectMapperUtilTest {
         Cliente cliente = objectMapperUtil.map(dto, Cliente.class);
 
         assertNull(cliente.getId());
-        assertEquals(0.0, cliente.getSaldoDevedor());
+        assertEquals(BigDecimal.ZERO, cliente.getSaldoDevedor());
         assertNotNull(cliente.getEndereco());
         assertEquals("Centro", cliente.getEndereco().getBairro());
         assertEquals("10", cliente.getEndereco().getNumero());

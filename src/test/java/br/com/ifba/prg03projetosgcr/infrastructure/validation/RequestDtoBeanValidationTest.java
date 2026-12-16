@@ -17,6 +17,7 @@ import jakarta.validation.ConstraintViolation;
 import jakarta.validation.Validation;
 import jakarta.validation.Validator;
 import jakarta.validation.ValidatorFactory;
+import java.math.BigDecimal;
 import java.util.Collections;
 import java.util.List;
 import java.util.Set;
@@ -87,8 +88,13 @@ class RequestDtoBeanValidationTest {
 
     @Test
     void produtoRequestDtoDeveRejeitarWrappersNulosECategoriaIdNaoPositivo() {
-        ProdutoRequestDTO valido = new ProdutoRequestDTO("Arroz 5kg", "Tipo 1", 25.0, 18.0, 0, true, 1L);
+        ProdutoRequestDTO valido = new ProdutoRequestDTO(
+                "Arroz 5kg", "Tipo 1", new BigDecimal("25.00"), new BigDecimal("18.00"), 0, true, 1L);
         assertTrue(validator.validate(valido).isEmpty());
+
+        ProdutoRequestDTO tresCasas = new ProdutoRequestDTO(
+                "Arroz 5kg", "Tipo 1", new BigDecimal("10.999"), new BigDecimal("5.00"), 1, true, 1L);
+        assertTrue(camposComErro(validator.validate(tresCasas)).contains("precoUnidade"));
 
         ProdutoRequestDTO comNulos = new ProdutoRequestDTO("Arroz 5kg", null, null, null, null, true, 0L);
         Set<String> campos = camposComErro(validator.validate(comNulos));
@@ -134,8 +140,10 @@ class RequestDtoBeanValidationTest {
 
     @Test
     void pagamentoDtosDevemRejeitarValorTotalNuloEClienteIdNaoPositivo() {
-        assertTrue(validator.validate(new PagamentoRequestDTO(1L, 50.0, FormaPagamento.PIX)).isEmpty());
-        assertTrue(validator.validate(new PagamentoUpdateRequestDTO(50.0, FormaPagamento.DINHEIRO)).isEmpty());
+        assertTrue(validator.validate(new PagamentoRequestDTO(1L, new BigDecimal("50.00"), FormaPagamento.PIX)).isEmpty());
+        assertTrue(validator.validate(new PagamentoUpdateRequestDTO(new BigDecimal("50.00"), FormaPagamento.DINHEIRO)).isEmpty());
+        assertTrue(camposComErro(validator.validate(new PagamentoRequestDTO(1L, new BigDecimal("10.999"), FormaPagamento.PIX)))
+                .contains("valorTotal"));
 
         Set<String> errosCreate = camposComErro(validator.validate(new PagamentoRequestDTO(0L, null, null)));
         assertTrue(errosCreate.contains("clienteId"));

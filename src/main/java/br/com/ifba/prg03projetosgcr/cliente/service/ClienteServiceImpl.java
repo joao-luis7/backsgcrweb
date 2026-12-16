@@ -5,6 +5,7 @@ import br.com.ifba.prg03projetosgcr.cliente.repository.ClienteRepository;
 import br.com.ifba.prg03projetosgcr.infrastructure.exception.RecursoNaoEncontradoException;
 import br.com.ifba.prg03projetosgcr.infrastructure.exception.RegraNegocioException;
 import br.com.ifba.prg03projetosgcr.util.ValidatorUtil;
+import java.math.BigDecimal;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -52,7 +53,7 @@ public class ClienteServiceImpl implements ClienteService {
 
         if (cliente.getId() == null) {
             cliente.setAtivo(true);
-            cliente.setSaldoDevedor(0.0);
+            cliente.setSaldoDevedor(BigDecimal.ZERO);
         }
 
         Cliente salvo = clienteRepository.save(cliente);
@@ -119,14 +120,12 @@ public class ClienteServiceImpl implements ClienteService {
 
     @Override
     @Transactional(rollbackFor = Exception.class)
-    public void atualizarSaldo(Long id, double novoValor) {
+    public void atualizarSaldo(Long id, BigDecimal novoValor) {
         log.info("Solicitação para atualizar saldo do cliente ID: {} para o valor: {}", id, novoValor);
 
         Cliente cliente = findById(id);
 
-        if (novoValor < 0) {
-            throw new RegraNegocioException("Erro: O saldo devedor não pode ser um valor negativo.");
-        }
+        validatorUtil.validateNaoNegativo(novoValor, "saldo devedor");
 
         cliente.setSaldoDevedor(novoValor);
         clienteRepository.save(cliente);

@@ -1,5 +1,7 @@
 package br.com.ifba.prg03projetosgcr.relatorio.dto;
 
+import java.math.BigDecimal;
+
 /**
  * Projeção de cliente inadimplente com dívida FIADO vencida (DOM-02).
  *
@@ -9,8 +11,8 @@ public record InadimplenteRelatorioDTO(
         Long clienteId,
         String nomeCliente,
         String telefone,
-        Double saldoDevedor,
-        Double valorVencido,
+        BigDecimal saldoDevedor,
+        BigDecimal valorVencido,
         Integer diasEmAtraso
 ) {
 }

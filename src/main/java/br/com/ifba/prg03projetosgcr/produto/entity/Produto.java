@@ -12,6 +12,7 @@ import jakarta.persistence.FetchType;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
+import java.math.BigDecimal;
 import lombok.Getter;
 import lombok.Setter;
 import lombok.NoArgsConstructor;
@@ -32,11 +33,11 @@ public class Produto extends PersistenceEntity{
     @Column
     private String descricao;
 
-    @Column(name = "preco_unidade", nullable = false)
-    private double precoUnidade;
+    @Column(name = "preco_unidade", nullable = false, precision = 12, scale = 2)
+    private BigDecimal precoUnidade;
 
-    @Column(name = "preco_custo")
-    private double precoCusto;
+    @Column(name = "preco_custo", precision = 12, scale = 2)
+    private BigDecimal precoCusto;
 
     @Column(name = "quantidade_estoque", nullable = false)
     private int quantidadeEstoque;

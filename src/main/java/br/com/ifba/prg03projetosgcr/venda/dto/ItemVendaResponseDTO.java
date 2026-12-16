@@ -1,6 +1,7 @@
 package br.com.ifba.prg03projetosgcr.venda.dto;
 
 import br.com.ifba.prg03projetosgcr.venda.entity.ItemVenda;
+import java.math.BigDecimal;
 import java.util.Collection;
 import java.util.List;
 
@@ -14,8 +15,8 @@ public record ItemVendaResponseDTO(
         Long produtoId,
         String produtoNome,
         int quantidade,
-        double precoUnitario,
-        double subtotal
+        BigDecimal precoUnitario,
+        BigDecimal subtotal
 ) {
 
     /**

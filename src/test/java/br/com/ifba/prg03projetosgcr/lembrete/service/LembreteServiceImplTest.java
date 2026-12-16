@@ -28,6 +28,7 @@ import br.com.ifba.prg03projetosgcr.pagamento.entity.FormaPagamento;
 import br.com.ifba.prg03projetosgcr.venda.entity.Venda;
 import br.com.ifba.prg03projetosgcr.venda.entity.enums.StatusVenda;
 import br.com.ifba.prg03projetosgcr.venda.repository.VendaRepository;
+import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.Collections;
 import java.util.List;
@@ -60,16 +61,16 @@ class LembreteServiceImplTest {
 
     @Test
     void deveCalcularFifoReversoEConsiderarApenasVendaEmAbertoParaInadimplencia() {
-        Cliente clienteQuitouAntiga = criarCliente(1L, "João", 20.0, true);
-        Cliente clienteInadimplente = criarCliente(2L, "Maria", 150.0, true);
+        Cliente clienteQuitouAntiga = criarCliente(1L, "João", new BigDecimal("20.00"), true);
+        Cliente clienteInadimplente = criarCliente(2L, "Maria", new BigDecimal("150.00"), true);
         Pageable pageable = PageRequest.of(0, 10);
 
-        when(clienteRepository.findByAtivoTrueAndSaldoDevedorGreaterThanAndNomeNot(0.0, "Não Identificado", pageable))
+        when(clienteRepository.findByAtivoTrueAndSaldoDevedorGreaterThanAndNomeNot(BigDecimal.ZERO, "Não Identificado", pageable))
                 .thenReturn(new PageImpl<>(List.of(clienteQuitouAntiga, clienteInadimplente), pageable, 2));
 
-        Venda vRecenteJoao = criarVendaFiado(clienteQuitouAntiga, 50.0, LocalDateTime.now().minusDays(10));
-        Venda vAntigaJoao = criarVendaFiado(clienteQuitouAntiga, 70.0, LocalDateTime.now().minusDays(45));
-        Venda vVencidaMaria = criarVendaFiado(clienteInadimplente, 150.0, LocalDateTime.now().minusDays(38));
+        Venda vRecenteJoao = criarVendaFiado(clienteQuitouAntiga, new BigDecimal("50.00"), LocalDateTime.now().minusDays(10));
+        Venda vAntigaJoao = criarVendaFiado(clienteQuitouAntiga, new BigDecimal("70.00"), LocalDateTime.now().minusDays(45));
+        Venda vVencidaMaria = criarVendaFiado(clienteInadimplente, new BigDecimal("150.00"), LocalDateTime.now().minusDays(38));
 
         when(vendaRepository.findVendasFiadoFinalizadasPorClientes(
                 List.of(1L, 2L), FormaPagamento.FIADO, StatusVenda.FINALIZADA))
@@ -94,10 +95,10 @@ class LembreteServiceImplTest {
 
     @Test
     void deveRetornarNaoInadimplenteQuandoClienteNaoPossuiVendasFiado() {
-        Cliente cliente = criarCliente(1L, "Carlos", 100.0, true);
+        Cliente cliente = criarCliente(1L, "Carlos", new BigDecimal("100.00"), true);
         Pageable pageable = PageRequest.of(0, 10);
 
-        when(clienteRepository.findByAtivoTrueAndSaldoDevedorGreaterThanAndNomeNot(0.0, "Não Identificado", pageable))
+        when(clienteRepository.findByAtivoTrueAndSaldoDevedorGreaterThanAndNomeNot(BigDecimal.ZERO, "Não Identificado", pageable))
                 .thenReturn(new PageImpl<>(List.of(cliente), pageable, 1));
 
         when(vendaRepository.findVendasFiadoFinalizadasPorClientes(
@@ -117,14 +118,14 @@ class LembreteServiceImplTest {
 
     @Test
     void deveCruzarDuasVendasNoFifoReversoQuandoSaldoMaiorQueMaisRecente() {
-        Cliente cliente = criarCliente(1L, "Ana", 100.0, true);
+        Cliente cliente = criarCliente(1L, "Ana", new BigDecimal("100.00"), true);
         Pageable pageable = PageRequest.of(0, 10);
 
-        when(clienteRepository.findByAtivoTrueAndSaldoDevedorGreaterThanAndNomeNot(0.0, "Não Identificado", pageable))
+        when(clienteRepository.findByAtivoTrueAndSaldoDevedorGreaterThanAndNomeNot(BigDecimal.ZERO, "Não Identificado", pageable))
                 .thenReturn(new PageImpl<>(List.of(cliente), pageable, 1));
 
-        Venda vRecente = criarVendaFiado(cliente, 40.0, LocalDateTime.now().minusDays(10));
-        Venda vAntiga = criarVendaFiado(cliente, 70.0, LocalDateTime.now().minusDays(40));
+        Venda vRecente = criarVendaFiado(cliente, new BigDecimal("40.00"), LocalDateTime.now().minusDays(10));
+        Venda vAntiga = criarVendaFiado(cliente, new BigDecimal("70.00"), LocalDateTime.now().minusDays(40));
 
         when(vendaRepository.findVendasFiadoFinalizadasPorClientes(
                 List.of(1L), FormaPagamento.FIADO, StatusVenda.FINALIZADA))
@@ -142,7 +143,7 @@ class LembreteServiceImplTest {
     @Test
     void deveRetornarPaginaVaziaSemDispararQueriesEmLote() {
         Pageable pageable = PageRequest.of(0, 10);
-        when(clienteRepository.findByAtivoTrueAndSaldoDevedorGreaterThanAndNomeNot(0.0, "Não Identificado", pageable))
+        when(clienteRepository.findByAtivoTrueAndSaldoDevedorGreaterThanAndNomeNot(BigDecimal.ZERO, "Não Identificado", pageable))
                 .thenReturn(Page.empty(pageable));
 
         Page<ClienteElegivelLembreteDTO> resultado = service.listarElegiveis(pageable);
@@ -185,7 +186,7 @@ class LembreteServiceImplTest {
 
     @Test
     void deveDispararImediatoComSucessoESnapshotCongelado() {
-        Cliente cliente = criarCliente(1L, "Cliente Teste", 150.0, true);
+        Cliente cliente = criarCliente(1L, "Cliente Teste", new BigDecimal("150.00"), true);
         Funcionario func = new Funcionario();
         func.setNome("Operador");
         func.setAtivo(true);
@@ -193,7 +194,7 @@ class LembreteServiceImplTest {
         when(clienteRepository.findById(1L)).thenReturn(Optional.of(cliente));
         when(funcionarioRepository.findByUsername("admin")).thenReturn(Optional.of(func));
         when(vendaRepository.findVendasFiadoFinalizadasPorClientes(List.of(1L), FormaPagamento.FIADO, StatusVenda.FINALIZADA))
-                .thenReturn(List.of(criarVendaFiado(cliente, 150.0, LocalDateTime.now().minusDays(35))));
+                .thenReturn(List.of(criarVendaFiado(cliente, new BigDecimal("150.00"), LocalDateTime.now().minusDays(35))));
         when(lembreteRepository.save(any(Lembrete.class))).thenAnswer(invocation -> invocation.getArgument(0));
 
         LembreteRequestDTO dto = new LembreteRequestDTO(1L, CanalLembrete.WHATSAPP, "   Mensagem de teste   ");
@@ -201,7 +202,7 @@ class LembreteServiceImplTest {
 
         assertEquals(StatusLembrete.ENVIADO, salvo.getStatus());
         assertNotNull(salvo.getDataEnvio());
-        assertEquals(150.0, salvo.getValorCobrado());
+        assertEquals(0, new BigDecimal("150.00").compareTo(salvo.getValorCobrado()));
         assertEquals(5, salvo.getDiasEmAtrasoSnapshot()); // 35 - 30 = 5
         assertEquals("Mensagem de teste", salvo.getMensagem());
         assertEquals(func, salvo.getFuncionario());
@@ -209,7 +210,7 @@ class LembreteServiceImplTest {
 
     @Test
     void deveSalvarPendenteComSucessoESnapshotCongelado() {
-        Cliente cliente = criarCliente(1L, "Cliente Teste", 100.0, true);
+        Cliente cliente = criarCliente(1L, "Cliente Teste", new BigDecimal("100.00"), true);
         Funcionario func = new Funcionario();
         func.setAtivo(true);
 
@@ -224,29 +225,29 @@ class LembreteServiceImplTest {
 
         assertEquals(StatusLembrete.PENDENTE, salvo.getStatus());
         assertNull(salvo.getDataEnvio());
-        assertEquals(100.0, salvo.getValorCobrado());
+        assertEquals(0, new BigDecimal("100.00").compareTo(salvo.getValorCobrado()));
         assertEquals(0, salvo.getDiasEmAtrasoSnapshot());
     }
 
     @Test
     void deveBloquearCriacaoQuandoClienteInativoOuNaoIdentificadoOuSemSaldoOuFuncionarioInvalido() {
-        Cliente inativo = criarCliente(1L, "Inativo", 100.0, false);
+        Cliente inativo = criarCliente(1L, "Inativo", new BigDecimal("100.00"), false);
         when(clienteRepository.findById(1L)).thenReturn(Optional.of(inativo));
         LembreteRequestDTO dto = new LembreteRequestDTO(1L, CanalLembrete.WHATSAPP, "Msg");
 
         assertThrows(RegraNegocioException.class, () -> service.salvarPendente(dto, "admin"));
 
-        Cliente naoId = criarCliente(2L, "Não Identificado", 100.0, true);
+        Cliente naoId = criarCliente(2L, "Não Identificado", new BigDecimal("100.00"), true);
         when(clienteRepository.findById(2L)).thenReturn(Optional.of(naoId));
         LembreteRequestDTO dto2 = new LembreteRequestDTO(2L, CanalLembrete.WHATSAPP, "Msg");
         assertThrows(RegraNegocioException.class, () -> service.salvarPendente(dto2, "admin"));
 
-        Cliente semSaldo = criarCliente(3L, "Sem Saldo", 0.0, true);
+        Cliente semSaldo = criarCliente(3L, "Sem Saldo", BigDecimal.ZERO, true);
         when(clienteRepository.findById(3L)).thenReturn(Optional.of(semSaldo));
         LembreteRequestDTO dto3 = new LembreteRequestDTO(3L, CanalLembrete.WHATSAPP, "Msg");
         assertThrows(RegraNegocioException.class, () -> service.salvarPendente(dto3, "admin"));
 
-        Cliente valido = criarCliente(4L, "Valido", 50.0, true);
+        Cliente valido = criarCliente(4L, "Valido", new BigDecimal("50.00"), true);
         when(clienteRepository.findById(4L)).thenReturn(Optional.of(valido));
         when(funcionarioRepository.findByUsername("inexistente")).thenReturn(Optional.empty());
         LembreteRequestDTO dto4 = new LembreteRequestDTO(4L, CanalLembrete.WHATSAPP, "Msg");
@@ -264,12 +265,12 @@ class LembreteServiceImplTest {
 
     @Test
     void deveDispararPendenteComSucessoPreservandoSnapshotEBloquearSeQuitado() {
-        Cliente cliente = criarCliente(1L, "Cliente", 50.0, true);
+        Cliente cliente = criarCliente(1L, "Cliente", new BigDecimal("50.00"), true);
         Lembrete lembrete = new Lembrete();
         ReflectionTestUtils.setField(lembrete, "id", 10L);
         lembrete.setCliente(cliente);
         lembrete.setStatus(StatusLembrete.PENDENTE);
-        lembrete.setValorCobrado(80.0);
+        lembrete.setValorCobrado(new BigDecimal("80.00"));
         lembrete.setDiasEmAtrasoSnapshot(10);
 
         when(lembreteRepository.findByIdComRelacionamentos(10L)).thenReturn(Optional.of(lembrete));
@@ -279,10 +280,10 @@ class LembreteServiceImplTest {
 
         assertEquals(StatusLembrete.ENVIADO, disparado.getStatus());
         assertNotNull(disparado.getDataEnvio());
-        assertEquals(80.0, disparado.getValorCobrado());
+        assertEquals(0, new BigDecimal("80.00").compareTo(disparado.getValorCobrado()));
         assertEquals(10, disparado.getDiasEmAtrasoSnapshot());
 
-        Cliente clienteQuitado = criarCliente(2L, "Quitado", 0.0, true);
+        Cliente clienteQuitado = criarCliente(2L, "Quitado", BigDecimal.ZERO, true);
         Lembrete pendenteQuitado = new Lembrete();
         ReflectionTestUtils.setField(pendenteQuitado, "id", 11L);
         pendenteQuitado.setCliente(clienteQuitado);
@@ -310,7 +311,7 @@ class LembreteServiceImplTest {
         assertThrows(RegraNegocioException.class, () -> service.cancelar(21L));
     }
 
-    private Cliente criarCliente(Long id, String nome, double saldo, boolean ativo) {
+    private Cliente criarCliente(Long id, String nome, BigDecimal saldo, boolean ativo) {
         Cliente c = new Cliente();
         ReflectionTestUtils.setField(c, "id", id);
         c.setNome(nome);
@@ -320,7 +321,7 @@ class LembreteServiceImplTest {
         return c;
     }
 
-    private Venda criarVendaFiado(Cliente cliente, double valor, LocalDateTime dataHora) {
+    private Venda criarVendaFiado(Cliente cliente, BigDecimal valor, LocalDateTime dataHora) {
         Venda v = new Venda();
         v.setCliente(cliente);
         v.setValorTotal(valor);

@@ -3,6 +3,7 @@ package br.com.ifba.prg03projetosgcr.lembrete.dto;
 import br.com.ifba.prg03projetosgcr.lembrete.entity.Lembrete;
 import br.com.ifba.prg03projetosgcr.lembrete.entity.enums.CanalLembrete;
 import br.com.ifba.prg03projetosgcr.lembrete.entity.enums.StatusLembrete;
+import java.math.BigDecimal;
 import java.time.LocalDateTime;
 
 public record LembreteResponseDTO(
@@ -12,7 +13,7 @@ public record LembreteResponseDTO(
         String telefoneCliente,
         Long funcionarioId,
         String nomeFuncionario,
-        Double valorCobrado,
+        BigDecimal valorCobrado,
         Integer diasEmAtrasoSnapshot,
         String mensagem,
         CanalLembrete canal,

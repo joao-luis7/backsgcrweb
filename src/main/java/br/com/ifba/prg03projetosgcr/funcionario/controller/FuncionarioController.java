@@ -149,6 +149,7 @@ public class FuncionarioController {
             produces = MediaType.APPLICATION_JSON_VALUE)
     public ResponseEntity<FuncionarioResponseDTO> update(
             @PathVariable("id") @Positive(message = "O ID do funcionário deve ser um número positivo.") Long id,
+            Authentication authentication,
             @Valid @RequestBody FuncionarioUpdateRequestDTO dto) {
         log.info("Requisição para atualizar funcionário ID: {}", id);
 
@@ -163,7 +164,7 @@ public class FuncionarioController {
         }
         existente.setAtivo(dto.ativo() != null ? dto.ativo() : ativoAtual);
 
-        Funcionario atualizado = funcionarioService.update(existente);
+        Funcionario atualizado = funcionarioService.update(existente, authentication.getName());
         return ResponseEntity.status(HttpStatus.OK).body(FuncionarioResponseDTO.fromEntity(atualizado));
     }
 
@@ -177,9 +178,10 @@ public class FuncionarioController {
      */
     @DeleteMapping(path = "/delete/{id}")
     public ResponseEntity<Void> delete(
-            @PathVariable("id") @Positive(message = "O ID do funcionário deve ser um número positivo.") Long id) {
+            @PathVariable("id") @Positive(message = "O ID do funcionário deve ser um número positivo.") Long id,
+            Authentication authentication) {
         log.info("Requisição para inativar funcionário ID: {}", id);
-        funcionarioService.delete(id);
+        funcionarioService.delete(id, authentication.getName());
         return ResponseEntity.status(HttpStatus.NO_CONTENT).build();
     }
 

@@ -5,6 +5,7 @@
 package br.com.ifba.prg03projetosgcr.funcionario.repository;
 
 import br.com.ifba.prg03projetosgcr.funcionario.entity.Funcionario;
+import br.com.ifba.prg03projetosgcr.funcionario.entity.enums.PerfilAcesso;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.stereotype.Repository;
 
@@ -19,4 +20,6 @@ public interface FuncionarioRepository extends JpaRepository<Funcionario, Long>{
     Optional<Funcionario> findByUsername(String username);
 
     List<Funcionario> findByAtivoTrue();
+
+    long countByPerfilAndAtivoTrue(PerfilAcesso perfil);
 }

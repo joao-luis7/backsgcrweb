@@ -8,6 +8,7 @@ import br.com.ifba.prg03projetosgcr.infrastructure.exception.RecursoNaoEncontrad
 import br.com.ifba.prg03projetosgcr.infrastructure.exception.RegraNegocioException;
 import br.com.ifba.prg03projetosgcr.util.ValidatorUtil;
 import jakarta.persistence.EntityManager;
+import java.nio.charset.StandardCharsets;
 import java.util.List;
 import java.util.regex.Pattern;
 import lombok.RequiredArgsConstructor;
@@ -28,6 +29,7 @@ import org.springframework.transaction.annotation.Transactional;
 @Service
 public class FuncionarioServiceImpl implements FuncionarioService {
 
+    private static final int LIMITE_BYTES_BCRYPT = 72;
     private static final Pattern BCRYPT_HASH_PATTERN = Pattern.compile("^\\$2[aby]\\$\\d{2}\\$.{53}$");
 
     private final FuncionarioRepository funcionarioRepository;
@@ -60,7 +62,7 @@ public class FuncionarioServiceImpl implements FuncionarioService {
         List<Funcionario> funcionarios = funcionarioRepository.findAll();
         int migrados = 0;
         for (Funcionario funcionario : funcionarios) {
-            if (!ehHashBcrypt(funcionario.getSenha())) {
+            if (funcionario.getSenha() != null && !ehHashBcrypt(funcionario.getSenha())) {
                 funcionario.setSenha(passwordEncoder.encode(funcionario.getSenha()));
                 funcionarioRepository.save(funcionario);
                 migrados++;
@@ -90,7 +92,7 @@ public class FuncionarioServiceImpl implements FuncionarioService {
             throw new AutenticacaoException("Usuário inativo. Entre em contato com a administração.");
         }
 
-        if (!passwordEncoder.matches(senha, funcionario.getSenha())) {
+        if (excedeLimiteBcrypt(senha) || !passwordEncoder.matches(senha, funcionario.getSenha())) {
             log.warn("Tentativa de login falhou: Senha incorreta. Username: {}", username);
             throw new AutenticacaoException("Credenciais inválidas. Verifique o usuário e a senha.");
         }
@@ -112,9 +114,8 @@ public class FuncionarioServiceImpl implements FuncionarioService {
             throw new RegraNegocioException("Já existe um funcionário cadastrado com este username.");
         }
 
-        if (!ehHashBcrypt(funcionario.getSenha())) {
-            funcionario.setSenha(passwordEncoder.encode(funcionario.getSenha()));
-        }
+        validarLimiteBytesBcrypt(funcionario.getSenha());
+        funcionario.setSenha(passwordEncoder.encode(funcionario.getSenha()));
 
         funcionarioRepository.save(funcionario);
         log.info("Funcionário {} salvo com sucesso!", funcionario.getUsername());
@@ -157,7 +158,7 @@ public class FuncionarioServiceImpl implements FuncionarioService {
         if (entityManager.contains(funcionario)) {
             entityManager.detach(funcionario);
         }
-        findById(funcionario.getId());
+        Funcionario existente = findById(funcionario.getId());
         validarFuncionario(funcionario);
 
         funcionarioRepository.findByUsername(funcionario.getUsername())
@@ -167,7 +168,8 @@ public class FuncionarioServiceImpl implements FuncionarioService {
                     throw new RegraNegocioException("Já existe um funcionário cadastrado com este username.");
                 });
 
-        if (!ehHashBcrypt(funcionario.getSenha())) {
+        if (!funcionario.getSenha().equals(existente.getSenha())) {
+            validarLimiteBytesBcrypt(funcionario.getSenha());
             funcionario.setSenha(passwordEncoder.encode(funcionario.getSenha()));
         }
 
@@ -203,10 +205,12 @@ public class FuncionarioServiceImpl implements FuncionarioService {
             throw new AutenticacaoException("Usuário inativo. Entre em contato com a administração.");
         }
 
-        if (!passwordEncoder.matches(senhaAtual, funcionario.getSenha())) {
+        if (excedeLimiteBcrypt(senhaAtual) || !passwordEncoder.matches(senhaAtual, funcionario.getSenha())) {
             log.warn("Alteração de senha rejeitada: senha atual incorreta para {}", usernameAutenticado);
             throw new RegraNegocioException("Senha atual incorreta.");
         }
+
+        validarLimiteBytesBcrypt(novaSenha);
 
         if (passwordEncoder.matches(novaSenha, funcionario.getSenha())) {
             throw new RegraNegocioException("A nova senha deve ser diferente da senha atual.");
@@ -232,5 +236,15 @@ public class FuncionarioServiceImpl implements FuncionarioService {
 
     private boolean ehHashBcrypt(String senha) {
         return senha != null && BCRYPT_HASH_PATTERN.matcher(senha).matches();
+    }
+
+    private boolean excedeLimiteBcrypt(String senha) {
+        return senha != null && senha.getBytes(StandardCharsets.UTF_8).length > LIMITE_BYTES_BCRYPT;
+    }
+
+    private void validarLimiteBytesBcrypt(String senha) {
+        if (excedeLimiteBcrypt(senha)) {
+            throw new RegraNegocioException("A senha excede o limite máximo de 72 bytes.");
+        }
     }
 }

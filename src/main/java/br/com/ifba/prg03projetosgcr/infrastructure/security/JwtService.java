@@ -8,6 +8,7 @@ import io.jsonwebtoken.io.Decoders;
 import io.jsonwebtoken.security.Keys;
 import java.nio.charset.StandardCharsets;
 import java.util.Date;
+import java.util.Optional;
 import javax.crypto.SecretKey;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
@@ -54,7 +55,7 @@ public class JwtService {
                 .claim("perfil", funcionario.getPerfil().name())
                 .issuedAt(agora)
                 .expiration(expiracao)
-                .signWith(chaveAssinatura)
+                .signWith(chaveAssinatura, Jwts.SIG.HS256)
                 .compact();
     }
 
@@ -62,14 +63,22 @@ public class JwtService {
         return extrairClaims(token).getSubject();
     }
 
-    public boolean tokenValido(String token) {
+    public Optional<String> extrairUsernameSeValido(String token) {
         try {
             Claims claims = extrairClaims(token);
-            return claims.getSubject() != null && !claims.getSubject().isBlank();
+            String subject = claims.getSubject();
+            if (subject == null || subject.isBlank()) {
+                return Optional.empty();
+            }
+            return Optional.of(subject);
         } catch (JwtException | IllegalArgumentException ex) {
             log.debug("Token JWT inválido ou expirado.");
-            return false;
+            return Optional.empty();
         }
+    }
+
+    public boolean tokenValido(String token) {
+        return extrairUsernameSeValido(token).isPresent();
     }
 
     public long getExpirationMs() {
@@ -86,13 +95,10 @@ public class JwtService {
 
     private byte[] decodificarChave(String segredo) {
         try {
-            byte[] decoded = Decoders.BASE64.decode(segredo);
-            if (decoded.length >= TAMANHO_MINIMO_CHAVE_BYTES) {
-                return decoded;
-            }
+            return Decoders.BASE64.decode(segredo);
         } catch (IllegalArgumentException ignored) {
-            // Fallback para segredo textual UTF-8 >= 32 bytes
+            // Fallback para segredo textual UTF-8 quando não estiver em Base64
+            return segredo.getBytes(StandardCharsets.UTF_8);
         }
-        return segredo.getBytes(StandardCharsets.UTF_8);
     }
 }

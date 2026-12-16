@@ -142,6 +142,23 @@ class FuncionarioServiceSecurityTest {
                 () -> funcionarioService.alterarSenha("inativo", "senhaAtual1", "novaSenha123"));
     }
 
+    @Test
+    void deveTratarLimite72BytesBcryptSemExporIllegalArgumentException() {
+        String senha73Bytes = "a".repeat(73);
+        Funcionario ativo = criarFuncionario(1L, "admin", passwordEncoder.encode("1234"), PerfilAcesso.ADMIN, true);
+        when(funcionarioRepository.findByUsername("admin")).thenReturn(Optional.of(ativo));
+
+        assertThrows(AutenticacaoException.class,
+                () -> funcionarioService.autenticar("admin", senha73Bytes));
+
+        assertThrows(RegraNegocioException.class,
+                () -> funcionarioService.alterarSenha("admin", "1234", senha73Bytes));
+
+        Funcionario novo = criarFuncionario(null, "novo73", senha73Bytes, PerfilAcesso.CAIXA, true);
+        when(funcionarioRepository.findByUsername("novo73")).thenReturn(Optional.empty());
+        assertThrows(RegraNegocioException.class, () -> funcionarioService.save(novo));
+    }
+
     private Funcionario criarFuncionario(Long id, String username, String senha, PerfilAcesso perfil, boolean ativo) {
         Funcionario f = new Funcionario();
         if (id != null) {

@@ -23,7 +23,7 @@ public record FuncionarioRequestDTO(
         String username,
 
         @NotBlank(message = "A senha do funcionário é obrigatória.")
-        @Size(min = 4, max = 100, message = "A senha deve ter entre 4 e 100 caracteres.")
+        @Size(min = 4, max = 72, message = "A senha deve ter entre 4 e 72 caracteres.")
         String senha,
 
         @NotNull(message = "O perfil de acesso do funcionário é obrigatório.")

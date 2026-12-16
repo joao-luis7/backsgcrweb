@@ -28,6 +28,7 @@ class JwtServiceTest {
         assertNotNull(token);
         assertTrue(jwtService.tokenValido(token));
         assertEquals("admin", jwtService.extrairUsername(token));
+        assertEquals("admin", jwtService.extrairUsernameSeValido(token).orElseThrow());
         assertEquals(3600000L, jwtService.getExpirationMs());
     }
 
@@ -40,6 +41,7 @@ class JwtServiceTest {
         String tokenAdulterado = token.substring(0, token.length() - 2) + "xx";
 
         assertFalse(jwtService.tokenValido(tokenAdulterado));
+        assertTrue(jwtService.extrairUsernameSeValido(tokenAdulterado).isEmpty());
     }
 
     @Test
@@ -54,11 +56,14 @@ class JwtServiceTest {
     }
 
     @Test
-    void deveFalharNoStartupQuandoSegredoForCurtoDemais() {
+    void deveFalharNoStartupQuandoSegredoForCurtoDemaisOuBase64MenorQue256Bits() {
         String segredoCurto = Base64.getEncoder()
                 .encodeToString("curta".getBytes(StandardCharsets.UTF_8));
+        String segredoBase64De192Bits = Base64.getEncoder()
+                .encodeToString(new byte[24]);
 
         assertThrows(IllegalStateException.class, () -> new JwtService(segredoCurto, 3600000L));
+        assertThrows(IllegalStateException.class, () -> new JwtService(segredoBase64De192Bits, 3600000L));
     }
 
     private Funcionario criarFuncionario(Long id, String username, PerfilAcesso perfil, boolean ativo) {

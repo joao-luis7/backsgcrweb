@@ -53,7 +53,6 @@ public class SecurityConfig {
                                 "/dashboard/**",
                                 "/categorias/**",
                                 "/produtos/**",
-                                "/clientes/**",
                                 "/vendas/**",
                                 "/pagamentos/**"
                         ).hasAnyRole(ROLE_ADMIN, ROLE_CAIXA)

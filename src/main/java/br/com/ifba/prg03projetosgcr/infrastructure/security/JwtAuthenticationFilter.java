@@ -40,20 +40,26 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
             HttpServletResponse response,
             FilterChain filterChain) throws ServletException, IOException {
         String authHeader = request.getHeader(HttpHeaders.AUTHORIZATION);
-        if (authHeader == null || !authHeader.startsWith(PREFIXO_BEARER)) {
+        if (authHeader == null || !authHeader.regionMatches(true, 0, PREFIXO_BEARER, 0, PREFIXO_BEARER.length())) {
             filterChain.doFilter(request, response);
             return;
         }
 
         String token = authHeader.substring(PREFIXO_BEARER.length()).trim();
-        if (token.isEmpty() || !jwtService.tokenValido(token)) {
+        if (token.isEmpty()) {
+            SecurityContextHolder.clearContext();
+            filterChain.doFilter(request, response);
+            return;
+        }
+
+        String username = jwtService.extrairUsernameSeValido(token).orElse(null);
+        if (username == null) {
             SecurityContextHolder.clearContext();
             filterChain.doFilter(request, response);
             return;
         }
 
         if (SecurityContextHolder.getContext().getAuthentication() == null) {
-            String username = jwtService.extrairUsername(token);
             funcionarioRepository.findByUsername(username)
                     .filter(Funcionario::isAtivo)
                     .ifPresentOrElse(

@@ -1,0 +1,455 @@
+{
+  "info": {
+    "name": "SGCR - Sprint D: Gestão de Funcionários ADMIN e Anti-Lockout (PB-14)",
+    "description": "Valida proteção contra auto-inativação, auto-rebaixamento de perfil e remoção do último ADMIN ativo, além de CRUD de funcionário CAIXA, RBAC 403, 401 após inativação e 404.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:8080",
+      "type": "string"
+    },
+    {
+      "key": "adminToken",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "adminId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "caixaToken",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "caixaUsername",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "caixaId",
+      "value": "",
+      "type": "string"
+    }
+  ],
+  "item": [
+    {
+      "name": "1. Login ADMIN (200)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status é 200 OK', function () {",
+              "    pm.response.to.have.status(200);",
+              "});",
+              "const json = pm.response.json();",
+              "pm.expect(json.token).to.be.a('string').and.not.be.empty;",
+              "pm.expect(json.funcionario).to.be.an('object');",
+              "pm.expect(json.funcionario).to.not.have.property('senha');",
+              "pm.collectionVariables.set('adminToken', json.token);",
+              "pm.collectionVariables.set('adminId', String(json.funcionario.id));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"username\": \"admin\",\n  \"senha\": \"1234\"\n}"
+        },
+        "url": {
+          "raw": "{{baseUrl}}/funcionarios/autenticar",
+          "host": ["{{baseUrl}}"],
+          "path": ["funcionarios", "autenticar"]
+        }
+      }
+    },
+    {
+      "name": "2. Bloquear auto-inativação via DELETE (400)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status é 400 Bad Request', function () {",
+              "    pm.response.to.have.status(400);",
+              "});",
+              "const json = pm.response.json();",
+              "pm.expect(json.status).to.eql(400);",
+              "pm.expect(json.message).to.eql('Não é permitido inativar o próprio usuário autenticado.');"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "DELETE",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{adminToken}}"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/funcionarios/delete/{{adminId}}",
+          "host": ["{{baseUrl}}"],
+          "path": ["funcionarios", "delete", "{{adminId}}"]
+        }
+      }
+    },
+    {
+      "name": "3. Bloquear auto-rebaixamento de perfil via PUT (400)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status é 400 Bad Request', function () {",
+              "    pm.response.to.have.status(400);",
+              "});",
+              "const json = pm.response.json();",
+              "pm.expect(json.status).to.eql(400);",
+              "pm.expect(json.message).to.eql('Não é permitido alterar o próprio perfil de acesso.');"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "PUT",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{adminToken}}"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"nome\": \"Administrador Sistema\",\n  \"username\": \"admin\",\n  \"perfil\": \"CAIXA\",\n  \"ativo\": true\n}"
+        },
+        "url": {
+          "raw": "{{baseUrl}}/funcionarios/update/{{adminId}}",
+          "host": ["{{baseUrl}}"],
+          "path": ["funcionarios", "update", "{{adminId}}"]
+        }
+      }
+    },
+    {
+      "name": "4. Bloquear auto-inativação via PUT (400)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status é 400 Bad Request', function () {",
+              "    pm.response.to.have.status(400);",
+              "});",
+              "const json = pm.response.json();",
+              "pm.expect(json.status).to.eql(400);",
+              "pm.expect(json.message).to.eql('Não é permitido inativar o próprio usuário autenticado.');"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "PUT",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{adminToken}}"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"nome\": \"Administrador Sistema\",\n  \"username\": \"admin\",\n  \"perfil\": \"ADMIN\",\n  \"ativo\": false\n}"
+        },
+        "url": {
+          "raw": "{{baseUrl}}/funcionarios/update/{{adminId}}",
+          "host": ["{{baseUrl}}"],
+          "path": ["funcionarios", "update", "{{adminId}}"]
+        }
+      }
+    },
+    {
+      "name": "5. Cadastrar funcionário CAIXA temporário (201)",
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.collectionVariables.set('caixaUsername', 'caixa_sp_d_' + Date.now());"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status é 201 Created', function () {",
+              "    pm.response.to.have.status(201);",
+              "});",
+              "const json = pm.response.json();",
+              "pm.expect(json.id).to.be.a('number');",
+              "pm.expect(json).to.not.have.property('senha');",
+              "pm.collectionVariables.set('caixaId', String(json.id));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{adminToken}}"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"nome\": \"Caixa Sprint D\",\n  \"username\": \"{{caixaUsername}}\",\n  \"senha\": \"senha123\",\n  \"perfil\": \"CAIXA\"\n}"
+        },
+        "url": {
+          "raw": "{{baseUrl}}/funcionarios/save",
+          "host": ["{{baseUrl}}"],
+          "path": ["funcionarios", "save"]
+        }
+      }
+    },
+    {
+      "name": "6. Login CAIXA temporário (200)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status é 200 OK', function () {",
+              "    pm.response.to.have.status(200);",
+              "});",
+              "const json = pm.response.json();",
+              "pm.expect(json.token).to.be.a('string').and.not.be.empty;",
+              "pm.collectionVariables.set('caixaToken', json.token);"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"username\": \"{{caixaUsername}}\",\n  \"senha\": \"senha123\"\n}"
+        },
+        "url": {
+          "raw": "{{baseUrl}}/funcionarios/autenticar",
+          "host": ["{{baseUrl}}"],
+          "path": ["funcionarios", "autenticar"]
+        }
+      }
+    },
+    {
+      "name": "7. Bloquear CAIXA em /funcionarios/findall (403)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status é 403 Forbidden', function () {",
+              "    pm.response.to.have.status(403);",
+              "});",
+              "const json = pm.response.json();",
+              "pm.expect(json.status).to.eql(403);"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{caixaToken}}"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/funcionarios/findall",
+          "host": ["{{baseUrl}}"],
+          "path": ["funcionarios", "findall"]
+        }
+      }
+    },
+    {
+      "name": "8. Editar funcionário CAIXA via ADMIN (200)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status é 200 OK', function () {",
+              "    pm.response.to.have.status(200);",
+              "});",
+              "const json = pm.response.json();",
+              "pm.expect(json.nome).to.eql('Caixa Sprint D Editado');",
+              "pm.expect(json).to.not.have.property('senha');"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "PUT",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{adminToken}}"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"nome\": \"Caixa Sprint D Editado\",\n  \"username\": \"{{caixaUsername}}\",\n  \"perfil\": \"CAIXA\",\n  \"ativo\": true\n}"
+        },
+        "url": {
+          "raw": "{{baseUrl}}/funcionarios/update/{{caixaId}}",
+          "host": ["{{baseUrl}}"],
+          "path": ["funcionarios", "update", "{{caixaId}}"]
+        }
+      }
+    },
+    {
+      "name": "9. Inativar funcionário CAIXA via DELETE (204)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status é 204 No Content', function () {",
+              "    pm.response.to.have.status(204);",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "DELETE",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{adminToken}}"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/funcionarios/delete/{{caixaId}}",
+          "host": ["{{baseUrl}}"],
+          "path": ["funcionarios", "delete", "{{caixaId}}"]
+        }
+      }
+    },
+    {
+      "name": "10. Bloquear login do CAIXA inativado (401)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status é 401 Unauthorized', function () {",
+              "    pm.response.to.have.status(401);",
+              "});",
+              "const json = pm.response.json();",
+              "pm.expect(json.status).to.eql(401);"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"username\": \"{{caixaUsername}}\",\n  \"senha\": \"senha123\"\n}"
+        },
+        "url": {
+          "raw": "{{baseUrl}}/funcionarios/autenticar",
+          "host": ["{{baseUrl}}"],
+          "path": ["funcionarios", "autenticar"]
+        }
+      }
+    },
+    {
+      "name": "11. DELETE ID inexistente (404)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status é 404 Not Found', function () {",
+              "    pm.response.to.have.status(404);",
+              "});",
+              "const json = pm.response.json();",
+              "pm.expect(json.status).to.eql(404);"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "DELETE",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{adminToken}}"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/funcionarios/delete/999999999",
+          "host": ["{{baseUrl}}"],
+          "path": ["funcionarios", "delete", "999999999"]
+        }
+      }
+    }
+  ]
+}

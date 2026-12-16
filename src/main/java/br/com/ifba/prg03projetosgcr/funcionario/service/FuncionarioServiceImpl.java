@@ -148,7 +148,7 @@ public class FuncionarioServiceImpl implements FuncionarioService {
 
     @Override
     @Transactional(rollbackFor = Exception.class)
-    public Funcionario update(Funcionario funcionario) {
+    public Funcionario update(Funcionario funcionario, String usernameAutenticado) {
         if (funcionario.getId() == null) {
             log.warn("Tentativa de atualizar funcionário sem ID informado.");
             throw new RegraNegocioException("O ID do funcionário é obrigatório para atualização.");
@@ -160,6 +160,24 @@ public class FuncionarioServiceImpl implements FuncionarioService {
         }
         Funcionario existente = findById(funcionario.getId());
         validarFuncionario(funcionario);
+
+        boolean ehProprioUsuario = existente.getUsername().equals(usernameAutenticado);
+        if (ehProprioUsuario) {
+            if (!funcionario.isAtivo()) {
+                log.warn("Bloqueada tentativa de auto-inativação via update pelo usuário: {}", usernameAutenticado);
+                throw new RegraNegocioException("Não é permitido inativar o próprio usuário autenticado.");
+            }
+            if (funcionario.getPerfil() != existente.getPerfil()) {
+                log.warn("Bloqueada tentativa de auto-rebaixamento de perfil pelo usuário: {}", usernameAutenticado);
+                throw new RegraNegocioException("Não é permitido alterar o próprio perfil de acesso.");
+            }
+        }
+
+        boolean eraAdminAtivo = existente.getPerfil() == PerfilAcesso.ADMIN && existente.isAtivo();
+        boolean deixaDeSerAdminAtivo = funcionario.getPerfil() != PerfilAcesso.ADMIN || !funcionario.isAtivo();
+        if (eraAdminAtivo && deixaDeSerAdminAtivo) {
+            validarExistenciaOutroAdminAtivo();
+        }
 
         funcionarioRepository.findByUsername(funcionario.getUsername())
                 .filter(outro -> !outro.getId().equals(funcionario.getId()))
@@ -180,12 +198,29 @@ public class FuncionarioServiceImpl implements FuncionarioService {
 
     @Override
     @Transactional(rollbackFor = Exception.class)
-    public void delete(Long id) {
+    public void delete(Long id, String usernameAutenticado) {
         log.info("Solicitação de inativação lógica para o funcionário ID: {}", id);
         Funcionario funcionario = findById(id);
+
+        if (funcionario.getUsername().equals(usernameAutenticado)) {
+            log.warn("Bloqueada tentativa de auto-inativação via delete pelo usuário: {}", usernameAutenticado);
+            throw new RegraNegocioException("Não é permitido inativar o próprio usuário autenticado.");
+        }
+
+        if (funcionario.getPerfil() == PerfilAcesso.ADMIN && funcionario.isAtivo()) {
+            validarExistenciaOutroAdminAtivo();
+        }
+
         funcionario.setAtivo(false);
         funcionarioRepository.save(funcionario);
         log.info("Funcionário ID {} inativado com sucesso.", id);
+    }
+
+    private void validarExistenciaOutroAdminAtivo() {
+        if (funcionarioRepository.countByPerfilAndAtivoTrue(PerfilAcesso.ADMIN) <= 1) {
+            log.warn("Operação bloqueada: tentativa de remover ou rebaixar o último administrador ativo.");
+            throw new RegraNegocioException("Deve existir ao menos um administrador ativo no sistema.");
+        }
     }
 
     @Override

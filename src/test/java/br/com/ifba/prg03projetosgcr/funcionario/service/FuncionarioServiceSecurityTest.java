@@ -1,6 +1,7 @@
 package br.com.ifba.prg03projetosgcr.funcionario.service;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -105,11 +106,11 @@ class FuncionarioServiceSecurityTest {
         when(funcionarioRepository.findByUsername("admin")).thenReturn(Optional.of(existenteComHashPreservado));
         when(funcionarioRepository.save(any(Funcionario.class))).thenAnswer(inv -> inv.getArgument(0));
 
-        Funcionario atualizadoSemTrocarSenha = funcionarioService.update(existenteComHashPreservado);
+        Funcionario atualizadoSemTrocarSenha = funcionarioService.update(existenteComHashPreservado, "admin");
         assertEquals(hashAtual, atualizadoSemTrocarSenha.getSenha());
 
         Funcionario comNovaSenhaTextoPlano = criarFuncionario(1L, "admin", "novaSenha99", PerfilAcesso.ADMIN, true);
-        Funcionario atualizadoComNovaSenha = funcionarioService.update(comNovaSenhaTextoPlano);
+        Funcionario atualizadoComNovaSenha = funcionarioService.update(comNovaSenhaTextoPlano, "admin");
         assertNotEquals("novaSenha99", atualizadoComNovaSenha.getSenha());
         assertTrue(passwordEncoder.matches("novaSenha99", atualizadoComNovaSenha.getSenha()));
     }
@@ -157,6 +158,64 @@ class FuncionarioServiceSecurityTest {
         Funcionario novo = criarFuncionario(null, "novo73", senha73Bytes, PerfilAcesso.CAIXA, true);
         when(funcionarioRepository.findByUsername("novo73")).thenReturn(Optional.empty());
         assertThrows(RegraNegocioException.class, () -> funcionarioService.save(novo));
+    }
+
+    @Test
+    void deveBloquearAutoInativacaoNoDeleteENoUpdate() {
+        Funcionario admin = criarFuncionario(1L, "admin", passwordEncoder.encode("1234"), PerfilAcesso.ADMIN, true);
+        when(funcionarioRepository.findById(1L)).thenReturn(Optional.of(admin));
+
+        RegraNegocioException exDelete = assertThrows(RegraNegocioException.class,
+                () -> funcionarioService.delete(1L, "admin"));
+        assertEquals("Não é permitido inativar o próprio usuário autenticado.", exDelete.getMessage());
+
+        Funcionario tentativaUpdateInativo = criarFuncionario(1L, "outro_user", admin.getSenha(), PerfilAcesso.ADMIN, false);
+        RegraNegocioException exUpdate = assertThrows(RegraNegocioException.class,
+                () -> funcionarioService.update(tentativaUpdateInativo, "admin"));
+        assertEquals("Não é permitido inativar o próprio usuário autenticado.", exUpdate.getMessage());
+    }
+
+    @Test
+    void deveBloquearAutoRebaixamentoDePerfilEPermitirEditarProprioNomeEUsername() {
+        String hash = passwordEncoder.encode("1234");
+        Funcionario existente = criarFuncionario(1L, "admin", hash, PerfilAcesso.ADMIN, true);
+        when(funcionarioRepository.findById(1L)).thenReturn(Optional.of(existente));
+
+        Funcionario tentativaRebaixar = criarFuncionario(1L, "admin_novo", hash, PerfilAcesso.CAIXA, true);
+        RegraNegocioException ex = assertThrows(RegraNegocioException.class,
+                () -> funcionarioService.update(tentativaRebaixar, "admin"));
+        assertEquals("Não é permitido alterar o próprio perfil de acesso.", ex.getMessage());
+
+        Funcionario edicaoPermitida = criarFuncionario(1L, "admin_novo", hash, PerfilAcesso.ADMIN, true);
+        edicaoPermitida.setNome("Admin Atualizado");
+        when(funcionarioRepository.findByUsername("admin_novo")).thenReturn(Optional.empty());
+        when(funcionarioRepository.save(any(Funcionario.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        Funcionario salvo = funcionarioService.update(edicaoPermitida, "admin");
+        assertEquals("Admin Atualizado", salvo.getNome());
+        assertEquals("admin_novo", salvo.getUsername());
+    }
+
+    @Test
+    void deveBloquearInativacaoOuRebaixamentoDoUltimoAdminAtivoEPermitirQuandoHaOutro() {
+        String hash = passwordEncoder.encode("1234");
+        Funcionario adminAlvo = criarFuncionario(2L, "admin2", hash, PerfilAcesso.ADMIN, true);
+        when(funcionarioRepository.findById(2L)).thenReturn(Optional.of(adminAlvo));
+        when(funcionarioRepository.countByPerfilAndAtivoTrue(PerfilAcesso.ADMIN)).thenReturn(1L);
+
+        RegraNegocioException exDelete = assertThrows(RegraNegocioException.class,
+                () -> funcionarioService.delete(2L, "outro_solicitante"));
+        assertEquals("Deve existir ao menos um administrador ativo no sistema.", exDelete.getMessage());
+
+        Funcionario tentativaRebaixar = criarFuncionario(2L, "admin2", hash, PerfilAcesso.CAIXA, true);
+        RegraNegocioException exUpdate = assertThrows(RegraNegocioException.class,
+                () -> funcionarioService.update(tentativaRebaixar, "outro_solicitante"));
+        assertEquals("Deve existir ao menos um administrador ativo no sistema.", exUpdate.getMessage());
+
+        when(funcionarioRepository.countByPerfilAndAtivoTrue(PerfilAcesso.ADMIN)).thenReturn(2L);
+        funcionarioService.delete(2L, "admin1");
+        assertFalse(adminAlvo.isAtivo());
+        verify(funcionarioRepository).save(adminAlvo);
     }
 
     private Funcionario criarFuncionario(Long id, String username, String senha, PerfilAcesso perfil, boolean ativo) {

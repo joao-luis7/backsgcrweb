@@ -10,9 +10,10 @@ import br.com.ifba.prg03projetosgcr.relatorio.dto.RelatorioResumoResponseDTO;
 import br.com.ifba.prg03projetosgcr.relatorio.repository.RelatorioRepository;
 import br.com.ifba.prg03projetosgcr.venda.entity.Venda;
 import br.com.ifba.prg03projetosgcr.venda.entity.enums.StatusVenda;
+import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
-import java.time.LocalTime;
 import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -49,11 +50,11 @@ public class RelatorioServiceImpl implements RelatorioService {
     public RelatorioResumoResponseDTO gerarResumo(LocalDate dataInicio, LocalDate dataFim) {
         validarPeriodo(dataInicio, dataFim);
         LocalDateTime inicio = dataInicio.atStartOfDay();
-        LocalDateTime fim = dataFim.atTime(LocalTime.MAX);
+        LocalDateTime fimExclusivo = dataFim.plusDays(1).atStartOfDay();
         log.debug("Gerando relatório resumo para o período {} a {}", dataInicio, dataFim);
 
         List<FaturamentoFormaPagamentoDTO> porFormaBruto = relatorioRepository
-                .buscarFaturamentoPorFormaPagamento(inicio, fim, StatusVenda.CANCELADA);
+                .buscarFaturamentoPorFormaPagamento(inicio, fimExclusivo, StatusVenda.CANCELADA);
 
         List<FaturamentoFormaPagamentoDTO> porForma = porFormaBruto.stream()
                 .map(item -> new FaturamentoFormaPagamentoDTO(
@@ -73,9 +74,10 @@ public class RelatorioServiceImpl implements RelatorioService {
                 ? arredondar(totalVendido / quantidadeVendas)
                 : 0.0;
 
-        Double recebidoFiado = relatorioRepository.somarRecebidoFiadoNoPeriodo(inicio, fim);
+        Double recebidoFiado = relatorioRepository.somarRecebidoFiadoNoPeriodo(
+                inicio, fimExclusivo, FormaPagamento.FIADO);
         Double lucroEstimado = relatorioRepository.calcularLucroEstimadoNoPeriodo(
-                inicio, fim, StatusVenda.CANCELADA);
+                inicio, fimExclusivo, StatusVenda.CANCELADA);
 
         return new RelatorioResumoResponseDTO(
                 dataInicio,
@@ -96,11 +98,11 @@ public class RelatorioServiceImpl implements RelatorioService {
         validarPeriodo(dataInicio, dataFim);
         validarLimite(limite);
         LocalDateTime inicio = dataInicio.atStartOfDay();
-        LocalDateTime fim = dataFim.atTime(LocalTime.MAX);
+        LocalDateTime fimExclusivo = dataFim.plusDays(1).atStartOfDay();
         log.debug("Listando top {} produtos mais vendidos de {} a {}", limite, dataInicio, dataFim);
 
         return relatorioRepository.buscarProdutosMaisVendidos(
-                        inicio, fim, StatusVenda.CANCELADA, PageRequest.of(0, limite))
+                        inicio, fimExclusivo, StatusVenda.CANCELADA, PageRequest.of(0, limite))
                 .stream()
                 .map(p -> new ProdutoMaisVendidoDTO(
                         p.produtoId(),
@@ -115,7 +117,7 @@ public class RelatorioServiceImpl implements RelatorioService {
     @Transactional(readOnly = true)
     public List<InadimplenteRelatorioDTO> listarInadimplentes(LocalDate dataInicio, LocalDate dataFim) {
         validarPeriodo(dataInicio, dataFim);
-        LocalDateTime referencia = dataFim.atTime(LocalTime.MAX);
+        LocalDateTime referencia = dataFim.plusDays(1).atStartOfDay();
         log.debug("Gerando relatório de inadimplência vencida até {}", dataFim);
 
         List<Cliente> clientesDevedores = relatorioRepository
@@ -140,13 +142,14 @@ public class RelatorioServiceImpl implements RelatorioService {
                     cliente.getId(), Collections.emptyList());
             InadimplenciaCalculada calculo = calcularInadimplenciaFifo(
                     cliente.getSaldoDevedor(), vendasFiadoDesc, referencia);
-            if (calculo.valorVencido() > EPSILON) {
+            double valorVencidoArredondado = arredondar(calculo.valorVencido());
+            if (valorVencidoArredondado > 0.0) {
                 inadimplentes.add(new InadimplenteRelatorioDTO(
                         cliente.getId(),
                         cliente.getNome(),
                         cliente.getTelefone(),
                         arredondar(cliente.getSaldoDevedor()),
-                        arredondar(calculo.valorVencido()),
+                        valorVencidoArredondado,
                         calculo.diasEmAtraso()
                 ));
             }
@@ -208,7 +211,7 @@ public class RelatorioServiceImpl implements RelatorioService {
     }
 
     private double arredondar(double valor) {
-        return Math.round(valor * 100.0) / 100.0;
+        return BigDecimal.valueOf(valor).setScale(2, RoundingMode.HALF_UP).doubleValue();
     }
 
     protected record InadimplenciaCalculada(double valorVencido, int diasEmAtraso) {

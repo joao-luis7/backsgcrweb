@@ -21,7 +21,6 @@ import br.com.ifba.prg03projetosgcr.venda.entity.Venda;
 import br.com.ifba.prg03projetosgcr.venda.entity.enums.StatusVenda;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
-import java.time.LocalTime;
 import java.util.Collections;
 import java.util.List;
 import org.junit.jupiter.api.Test;
@@ -46,14 +45,14 @@ class RelatorioServiceImplTest {
         LocalDate inicio = LocalDate.of(2026, 12, 1);
         LocalDate fim = LocalDate.of(2026, 12, 15);
         LocalDateTime inicioDt = inicio.atStartOfDay();
-        LocalDateTime fimDt = fim.atTime(LocalTime.MAX);
+        LocalDateTime fimDt = fim.plusDays(1).atStartOfDay();
 
         when(relatorioRepository.buscarFaturamentoPorFormaPagamento(inicioDt, fimDt, StatusVenda.CANCELADA))
                 .thenReturn(List.of(
                         new FaturamentoFormaPagamentoDTO(FormaPagamento.PIX, 2L, 200.0),
                         new FaturamentoFormaPagamentoDTO(FormaPagamento.DINHEIRO, 1L, 100.0)
                 ));
-        when(relatorioRepository.somarRecebidoFiadoNoPeriodo(inicioDt, fimDt)).thenReturn(85.5);
+        when(relatorioRepository.somarRecebidoFiadoNoPeriodo(inicioDt, fimDt, FormaPagamento.FIADO)).thenReturn(85.5);
         when(relatorioRepository.calcularLucroEstimadoNoPeriodo(inicioDt, fimDt, StatusVenda.CANCELADA))
                 .thenReturn(120.345);
 
@@ -74,11 +73,11 @@ class RelatorioServiceImplTest {
         LocalDate inicio = LocalDate.of(1999, 1, 1);
         LocalDate fim = LocalDate.of(1999, 1, 31);
         LocalDateTime inicioDt = inicio.atStartOfDay();
-        LocalDateTime fimDt = fim.atTime(LocalTime.MAX);
+        LocalDateTime fimDt = fim.plusDays(1).atStartOfDay();
 
         when(relatorioRepository.buscarFaturamentoPorFormaPagamento(inicioDt, fimDt, StatusVenda.CANCELADA))
                 .thenReturn(Collections.emptyList());
-        when(relatorioRepository.somarRecebidoFiadoNoPeriodo(inicioDt, fimDt)).thenReturn(0.0);
+        when(relatorioRepository.somarRecebidoFiadoNoPeriodo(inicioDt, fimDt, FormaPagamento.FIADO)).thenReturn(0.0);
         when(relatorioRepository.calcularLucroEstimadoNoPeriodo(inicioDt, fimDt, StatusVenda.CANCELADA))
                 .thenReturn(0.0);
 
@@ -113,7 +112,7 @@ class RelatorioServiceImplTest {
         LocalDate inicio = LocalDate.of(2026, 12, 1);
         LocalDate fim = LocalDate.of(2026, 12, 15);
         LocalDateTime inicioDt = inicio.atStartOfDay();
-        LocalDateTime fimDt = fim.atTime(LocalTime.MAX);
+        LocalDateTime fimDt = fim.plusDays(1).atStartOfDay();
 
         when(relatorioRepository.buscarProdutosMaisVendidos(
                 inicioDt, fimDt, StatusVenda.CANCELADA, PageRequest.of(0, 5)))

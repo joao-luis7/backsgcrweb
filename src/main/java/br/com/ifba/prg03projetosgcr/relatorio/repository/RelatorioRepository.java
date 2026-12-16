@@ -29,14 +29,14 @@ public interface RelatorioRepository extends Repository<Venda, Long> {
             )
             FROM Venda v
             WHERE v.dataHora >= :inicio
-              AND v.dataHora <= :fim
+              AND v.dataHora < :fimExclusivo
               AND v.statusVenda <> :statusCancelada
             GROUP BY v.formaPagamento
             ORDER BY COALESCE(SUM(v.valorTotal), 0.0) DESC
             """)
     List<FaturamentoFormaPagamentoDTO> buscarFaturamentoPorFormaPagamento(
             @Param("inicio") LocalDateTime inicio,
-            @Param("fim") LocalDateTime fim,
+            @Param("fimExclusivo") LocalDateTime fimExclusivo,
             @Param("statusCancelada") StatusVenda statusCancelada
     );
 
@@ -44,11 +44,13 @@ public interface RelatorioRepository extends Repository<Venda, Long> {
             SELECT COALESCE(SUM(p.valorTotal), 0.0)
             FROM Pagamento p
             WHERE p.dataHora >= :inicio
-              AND p.dataHora <= :fim
+              AND p.dataHora < :fimExclusivo
+              AND p.formaPagamento <> :formaFiado
             """)
     Double somarRecebidoFiadoNoPeriodo(
             @Param("inicio") LocalDateTime inicio,
-            @Param("fim") LocalDateTime fim
+            @Param("fimExclusivo") LocalDateTime fimExclusivo,
+            @Param("formaFiado") FormaPagamento formaFiado
     );
 
     @Query("""
@@ -57,12 +59,12 @@ public interface RelatorioRepository extends Repository<Venda, Long> {
             JOIN i.venda v
             JOIN i.produto p
             WHERE v.dataHora >= :inicio
-              AND v.dataHora <= :fim
+              AND v.dataHora < :fimExclusivo
               AND v.statusVenda <> :statusCancelada
             """)
     Double calcularLucroEstimadoNoPeriodo(
             @Param("inicio") LocalDateTime inicio,
-            @Param("fim") LocalDateTime fim,
+            @Param("fimExclusivo") LocalDateTime fimExclusivo,
             @Param("statusCancelada") StatusVenda statusCancelada
     );
 
@@ -77,14 +79,14 @@ public interface RelatorioRepository extends Repository<Venda, Long> {
             JOIN i.venda v
             JOIN i.produto p
             WHERE v.dataHora >= :inicio
-              AND v.dataHora <= :fim
+              AND v.dataHora < :fimExclusivo
               AND v.statusVenda <> :statusCancelada
             GROUP BY p.id, p.nome
             ORDER BY SUM(i.quantidade) DESC, SUM(i.subtotal) DESC
             """)
     List<ProdutoMaisVendidoDTO> buscarProdutosMaisVendidos(
             @Param("inicio") LocalDateTime inicio,
-            @Param("fim") LocalDateTime fim,
+            @Param("fimExclusivo") LocalDateTime fimExclusivo,
             @Param("statusCancelada") StatusVenda statusCancelada,
             Pageable pageable
     );
@@ -92,6 +94,7 @@ public interface RelatorioRepository extends Repository<Venda, Long> {
     @Query("""
             SELECT c
             FROM Cliente c
+            LEFT JOIN FETCH c.endereco
             WHERE c.ativo = true
               AND c.saldoDevedor > 0.0
               AND c.nome <> :nomeNaoIdentificado

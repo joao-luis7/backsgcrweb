@@ -24,6 +24,11 @@
       "key": "caixaUsername",
       "value": "",
       "type": "string"
+    },
+    {
+      "key": "caixaId",
+      "value": "",
+      "type": "string"
     }
   ],
   "item": [
@@ -115,7 +120,9 @@
             "exec": [
               "pm.test('Status é 201 Created', function () {",
               "    pm.response.to.have.status(201);",
-              "});"
+              "});",
+              "const json = pm.response.json();",
+              "pm.collectionVariables.set('caixaId', json.id);"
             ]
           }
         }
@@ -443,6 +450,33 @@
           "query": [
             { "key": "dataInicio", "value": "2026-12-01" }
           ]
+        }
+      }
+    },
+    {
+      "name": "13. Cleanup: Inativar usuário CAIXA temporário (204)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status é 204 No Content', function () {",
+              "    pm.response.to.have.status(204);",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "DELETE",
+        "header": [
+          { "key": "Authorization", "value": "Bearer {{adminToken}}" }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/funcionarios/delete/{{caixaId}}",
+          "host": ["{{baseUrl}}"],
+          "path": ["funcionarios", "delete", "{{caixaId}}"]
         }
       }
     }

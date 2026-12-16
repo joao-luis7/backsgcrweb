@@ -2,6 +2,7 @@ package br.com.ifba.prg03projetosgcr.pagamento.dto;
 
 import br.com.ifba.prg03projetosgcr.pagamento.entity.FormaPagamento;
 import br.com.ifba.prg03projetosgcr.pagamento.entity.Pagamento;
+import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.Collection;
 import java.util.List;
@@ -15,11 +16,11 @@ import java.util.List;
 public record PagamentoResponseDTO(
         Long id,
         LocalDateTime dataHora,
-        double valorTotal,
+        BigDecimal valorTotal,
         FormaPagamento formaPagamento,
         Long clienteId,
         String clienteNome,
-        double clienteSaldoDevedorAtual
+        BigDecimal clienteSaldoDevedorAtual
 ) {
 
     /**
@@ -34,7 +35,9 @@ public record PagamentoResponseDTO(
         }
         Long clienteId = pagamento.getCliente() != null ? pagamento.getCliente().getId() : null;
         String clienteNome = pagamento.getCliente() != null ? pagamento.getCliente().getNome() : null;
-        double saldoAtual = pagamento.getCliente() != null ? pagamento.getCliente().getSaldoDevedor() : 0.0;
+        BigDecimal saldoAtual = pagamento.getCliente() != null && pagamento.getCliente().getSaldoDevedor() != null
+                ? pagamento.getCliente().getSaldoDevedor()
+                : BigDecimal.ZERO;
 
         return new PagamentoResponseDTO(
                 pagamento.getId(),

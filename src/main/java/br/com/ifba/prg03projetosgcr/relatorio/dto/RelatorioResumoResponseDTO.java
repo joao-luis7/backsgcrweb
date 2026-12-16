@@ -1,5 +1,6 @@
 package br.com.ifba.prg03projetosgcr.relatorio.dto;
 
+import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.List;
 
@@ -11,11 +12,11 @@ import java.util.List;
 public record RelatorioResumoResponseDTO(
         LocalDate dataInicio,
         LocalDate dataFim,
-        Double totalVendido,
+        BigDecimal totalVendido,
         Long quantidadeVendas,
-        Double ticketMedio,
-        Double totalRecebidoFiado,
-        Double lucroEstimado,
+        BigDecimal ticketMedio,
+        BigDecimal totalRecebidoFiado,
+        BigDecimal lucroEstimado,
         List<FaturamentoFormaPagamentoDTO> faturamentoPorFormaPagamento
 ) {
 }

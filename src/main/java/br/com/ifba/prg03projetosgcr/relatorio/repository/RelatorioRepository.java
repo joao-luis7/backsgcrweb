@@ -6,6 +6,7 @@ import br.com.ifba.prg03projetosgcr.relatorio.dto.FaturamentoFormaPagamentoDTO;
 import br.com.ifba.prg03projetosgcr.relatorio.dto.ProdutoMaisVendidoDTO;
 import br.com.ifba.prg03projetosgcr.venda.entity.Venda;
 import br.com.ifba.prg03projetosgcr.venda.entity.enums.StatusVenda;
+import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.List;
 import org.springframework.data.domain.Pageable;
@@ -25,14 +26,14 @@ public interface RelatorioRepository extends Repository<Venda, Long> {
             SELECT new br.com.ifba.prg03projetosgcr.relatorio.dto.FaturamentoFormaPagamentoDTO(
                 v.formaPagamento,
                 COUNT(v),
-                COALESCE(SUM(v.valorTotal), 0.0)
+                SUM(v.valorTotal)
             )
             FROM Venda v
             WHERE v.dataHora >= :inicio
               AND v.dataHora < :fimExclusivo
               AND v.statusVenda <> :statusCancelada
             GROUP BY v.formaPagamento
-            ORDER BY COALESCE(SUM(v.valorTotal), 0.0) DESC
+            ORDER BY SUM(v.valorTotal) DESC
             """)
     List<FaturamentoFormaPagamentoDTO> buscarFaturamentoPorFormaPagamento(
             @Param("inicio") LocalDateTime inicio,
@@ -41,20 +42,20 @@ public interface RelatorioRepository extends Repository<Venda, Long> {
     );
 
     @Query("""
-            SELECT COALESCE(SUM(p.valorTotal), 0.0)
+            SELECT SUM(p.valorTotal)
             FROM Pagamento p
             WHERE p.dataHora >= :inicio
               AND p.dataHora < :fimExclusivo
               AND p.formaPagamento <> :formaFiado
             """)
-    Double somarRecebidoFiadoNoPeriodo(
+    BigDecimal somarRecebidoFiadoNoPeriodo(
             @Param("inicio") LocalDateTime inicio,
             @Param("fimExclusivo") LocalDateTime fimExclusivo,
             @Param("formaFiado") FormaPagamento formaFiado
     );
 
     @Query("""
-            SELECT COALESCE(SUM((i.precoUnitario - COALESCE(p.precoCusto, 0.0)) * i.quantidade), 0.0)
+            SELECT SUM((i.precoUnitario - COALESCE(p.precoCusto, 0)) * i.quantidade)
             FROM ItemVenda i
             JOIN i.venda v
             JOIN i.produto p
@@ -62,7 +63,7 @@ public interface RelatorioRepository extends Repository<Venda, Long> {
               AND v.dataHora < :fimExclusivo
               AND v.statusVenda <> :statusCancelada
             """)
-    Double calcularLucroEstimadoNoPeriodo(
+    BigDecimal calcularLucroEstimadoNoPeriodo(
             @Param("inicio") LocalDateTime inicio,
             @Param("fimExclusivo") LocalDateTime fimExclusivo,
             @Param("statusCancelada") StatusVenda statusCancelada
@@ -73,7 +74,7 @@ public interface RelatorioRepository extends Repository<Venda, Long> {
                 p.id,
                 p.nome,
                 COALESCE(SUM(i.quantidade), 0L),
-                COALESCE(SUM(i.subtotal), 0.0)
+                SUM(i.subtotal)
             )
             FROM ItemVenda i
             JOIN i.venda v
@@ -96,7 +97,7 @@ public interface RelatorioRepository extends Repository<Venda, Long> {
             FROM Cliente c
             LEFT JOIN FETCH c.endereco
             WHERE c.ativo = true
-              AND c.saldoDevedor > 0.0
+              AND c.saldoDevedor > 0
               AND c.nome <> :nomeNaoIdentificado
             ORDER BY c.nome ASC
             """)

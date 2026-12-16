@@ -12,6 +12,7 @@ import jakarta.persistence.FetchType;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
+import java.math.BigDecimal;
 import lombok.Getter;
 import lombok.Setter;
 import lombok.NoArgsConstructor;    
@@ -41,9 +42,9 @@ public class ItemVenda extends PersistenceEntity{
     @Column(nullable = false)
     private int quantidade;
     
-    @Column(name="preco_unitario", nullable = false)
-    private double precoUnitario;
+    @Column(name="preco_unitario", nullable = false, precision = 12, scale = 2)
+    private BigDecimal precoUnitario;
     
-    @Column(nullable = false)
-    private double subtotal;
+    @Column(nullable = false, precision = 12, scale = 2)
+    private BigDecimal subtotal;
 }

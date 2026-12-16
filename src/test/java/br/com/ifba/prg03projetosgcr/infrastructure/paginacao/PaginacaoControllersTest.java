@@ -28,6 +28,7 @@ import br.com.ifba.prg03projetosgcr.venda.entity.Venda;
 import br.com.ifba.prg03projetosgcr.venda.entity.enums.StatusVenda;
 import br.com.ifba.prg03projetosgcr.venda.mapper.VendaMapper;
 import br.com.ifba.prg03projetosgcr.venda.service.VendaService;
+import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.List;
 import org.junit.jupiter.api.Test;
@@ -55,7 +56,7 @@ class PaginacaoControllersTest {
         ClienteController controller = new ClienteController(clienteService, mapper);
 
         Endereco endereco = new Endereco("Centro", "Rua A", "10", "Praça");
-        Cliente cliente = new Cliente("Maria Silva", "77999887766", true, 50.0, endereco);
+        Cliente cliente = new Cliente("Maria Silva", "77999887766", true, new BigDecimal("50.00"), endereco);
         ReflectionTestUtils.setField(cliente, "id", 1L);
 
         Pageable pageable = PageRequest.of(0, 3);
@@ -106,8 +107,8 @@ class PaginacaoControllersTest {
         ReflectionTestUtils.setField(produto, "id", 2L);
         produto.setNome("Suco Natural");
         produto.setDescricao("1 Litro");
-        produto.setPrecoUnidade(12.50);
-        produto.setPrecoCusto(7.00);
+        produto.setPrecoUnidade(new BigDecimal("12.50"));
+        produto.setPrecoCusto(new BigDecimal("7.00"));
         produto.setQuantidadeEstoque(20);
         produto.setAtivo(true);
         produto.setCategoria(categoria);
@@ -157,7 +158,7 @@ class PaginacaoControllersTest {
         Venda venda = new Venda();
         ReflectionTestUtils.setField(venda, "id", 100L);
         venda.setDataHora(LocalDateTime.of(2026, 12, 7, 10, 0));
-        venda.setValorTotal(89.90);
+        venda.setValorTotal(new BigDecimal("89.90"));
         venda.setCliente(cliente);
         venda.setStatusVenda(StatusVenda.FINALIZADA);
         venda.setFormaPagamento(FormaPagamento.PIX);
@@ -189,12 +190,12 @@ class PaginacaoControllersTest {
         Cliente cliente = new Cliente();
         ReflectionTestUtils.setField(cliente, "id", 8L);
         cliente.setNome("Ana Paula");
-        cliente.setSaldoDevedor(120.00);
+        cliente.setSaldoDevedor(new BigDecimal("120.00"));
 
         Pagamento pagamento = new Pagamento();
         ReflectionTestUtils.setField(pagamento, "id", 200L);
         pagamento.setDataHora(LocalDateTime.of(2026, 12, 7, 11, 30));
-        pagamento.setValorTotal(40.00);
+        pagamento.setValorTotal(new BigDecimal("40.00"));
         pagamento.setFormaPagamento(FormaPagamento.DINHEIRO);
         pagamento.setCliente(cliente);
 
@@ -210,7 +211,7 @@ class PaginacaoControllersTest {
         assertEquals(1, body.getContent().size());
         assertEquals(8L, body.getContent().get(0).clienteId());
         assertEquals("Ana Paula", body.getContent().get(0).clienteNome());
-        assertEquals(120.00, body.getContent().get(0).clienteSaldoDevedorAtual());
+        assertEquals(new BigDecimal("120.00"), body.getContent().get(0).clienteSaldoDevedorAtual());
         verify(pagamentoService).findAll(pageable);
     }
 }

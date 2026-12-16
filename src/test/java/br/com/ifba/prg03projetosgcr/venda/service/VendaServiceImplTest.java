@@ -2,6 +2,7 @@ package br.com.ifba.prg03projetosgcr.venda.service;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -97,7 +98,42 @@ class VendaServiceImplTest {
 
         service.cancelarVenda(100L);
 
-        verify(clienteService).atualizarSaldo(eq(1L), eq(BigDecimal.ZERO));
+        verify(clienteService).atualizarSaldo(
+                eq(1L),
+                argThat(v -> v != null && v.compareTo(BigDecimal.ZERO) == 0)
+        );
+        assertEquals(7, produto.getQuantidadeEstoque());
+        assertEquals(StatusVenda.CANCELADA, venda.getStatusVenda());
+    }
+
+    @Test
+    void deveEstornarSaldoFiadoExatoNoCancelamentoSemErroDeEscala() {
+        Cliente cliente = criarCliente(1L, "Maria", new BigDecimal("50.00"));
+        Produto produto = criarProduto(10L, "Arroz", new BigDecimal("25.00"), 5);
+
+        ItemVenda item = new ItemVenda();
+        item.setProduto(produto);
+        item.setQuantidade(2);
+        item.setPrecoUnitario(new BigDecimal("25.00"));
+        item.setSubtotal(new BigDecimal("50.00"));
+
+        Venda venda = new Venda();
+        ReflectionTestUtils.setField(venda, "id", 101L);
+        venda.setCliente(cliente);
+        venda.setFormaPagamento(FormaPagamento.FIADO);
+        venda.setStatusVenda(StatusVenda.FINALIZADA);
+        venda.setValorTotal(new BigDecimal("50.00"));
+        venda.setItens(List.of(item));
+
+        when(vendaRepository.findByIdComItens(101L)).thenReturn(Optional.of(venda));
+        when(vendaRepository.save(any(Venda.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        service.cancelarVenda(101L);
+
+        verify(clienteService).atualizarSaldo(
+                eq(1L),
+                argThat(v -> v != null && v.compareTo(BigDecimal.ZERO) == 0)
+        );
         assertEquals(7, produto.getQuantidadeEstoque());
         assertEquals(StatusVenda.CANCELADA, venda.getStatusVenda());
     }

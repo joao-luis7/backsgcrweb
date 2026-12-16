@@ -10,6 +10,7 @@ import br.com.ifba.prg03projetosgcr.pagamento.repository.PagamentoRepository;
 import br.com.ifba.prg03projetosgcr.util.ValidatorUtil;
 import jakarta.persistence.EntityManager;
 import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.time.LocalDateTime;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
@@ -69,7 +70,9 @@ public class PagamentoServiceImpl implements PagamentoService {
         BigDecimal novoSaldo = saldoAtual;
 
         if (pagamento.getFormaPagamento() != FormaPagamento.FIADO) {
-            novoSaldo = saldoAtual.subtract(pagamento.getValorTotal()).max(BigDecimal.ZERO);
+            novoSaldo = saldoAtual.subtract(pagamento.getValorTotal())
+                    .max(BigDecimal.ZERO)
+                    .setScale(2, RoundingMode.HALF_UP);
             clienteNoBanco.setSaldoDevedor(novoSaldo);
             clienteService.update(clienteNoBanco);
             log.debug("Saldo do cliente abatido. Novo saldo devedor: R$ {}", novoSaldo);
@@ -165,7 +168,9 @@ public class PagamentoServiceImpl implements PagamentoService {
                 throw new RegraNegocioException("O valor editado excede o saldo devedor");
             }
 
-            clienteNovo.setSaldoDevedor(saldoNovo.subtract(pagamentoAtualizado.getValorTotal()).max(BigDecimal.ZERO));
+            clienteNovo.setSaldoDevedor(saldoNovo.subtract(pagamentoAtualizado.getValorTotal())
+                    .max(BigDecimal.ZERO)
+                    .setScale(2, RoundingMode.HALF_UP));
             clienteService.update(clienteNovo);
             log.debug("Novos valores abatidos do saldo do cliente (ID: {})", clienteNovo.getId());
         }
@@ -180,6 +185,6 @@ public class PagamentoServiceImpl implements PagamentoService {
     public BigDecimal calcularFaturamentoUltimos30Dias() {
         LocalDateTime trintaDiasAtras = LocalDateTime.now().minusDays(30);
         BigDecimal soma = pagamentoRepository.somarFaturamentoDesde(trintaDiasAtras);
-        return soma != null ? soma : BigDecimal.ZERO;
+        return (soma != null ? soma : BigDecimal.ZERO).setScale(2, RoundingMode.HALF_UP);
     }
 }

@@ -125,9 +125,7 @@ public class ClienteServiceImpl implements ClienteService {
 
         Cliente cliente = findById(id);
 
-        if (novoValor == null || novoValor.compareTo(BigDecimal.ZERO) < 0) {
-            throw new RegraNegocioException("Erro: O saldo devedor não pode ser um valor negativo.");
-        }
+        validatorUtil.validateNaoNegativo(novoValor, "saldo devedor");
 
         cliente.setSaldoDevedor(novoValor);
         clienteRepository.save(cliente);

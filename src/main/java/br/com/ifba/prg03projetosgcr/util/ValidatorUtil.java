@@ -74,6 +74,12 @@ public class ValidatorUtil {
         }
     }
 
+    public void validateNaoNegativo(BigDecimal valor, String campo) {
+        if (valor == null || valor.compareTo(BigDecimal.ZERO) < 0) {
+            throw new RegraNegocioException("O " + campo + " não pode ser negativo.");
+        }
+    }
+
     public void validateNaoNegativo(int valor, String campo) {
         if (valor < 0) {
             throw new RegraNegocioException("O " + campo + " não pode ser negativo.");

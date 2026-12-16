@@ -30,8 +30,8 @@ public class ProdutoServiceImpl implements ProdutoService {
     private void validarProduto(Produto produto) {
         validatorUtil.validateStringNotNullOrEmpty(produto.getNome(), "nome do produto");
         validatorUtil.validateValorMaiorQueZero(produto.getPrecoUnidade(), "preço de venda");
-        if (produto.getPrecoCusto() != null && produto.getPrecoCusto().compareTo(BigDecimal.ZERO) < 0) {
-            throw new RegraNegocioException("O preço de custo não pode ser negativo.");
+        if (produto.getPrecoCusto() != null) {
+            validatorUtil.validateNaoNegativo(produto.getPrecoCusto(), "preço de custo");
         }
         validatorUtil.validateNaoNegativo(produto.getQuantidadeEstoque(), "estoque");
 

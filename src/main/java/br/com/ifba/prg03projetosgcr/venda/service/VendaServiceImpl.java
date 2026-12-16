@@ -154,7 +154,9 @@ public class VendaServiceImpl implements VendaService {
         if (venda.getFormaPagamento() == FormaPagamento.FIADO && venda.getCliente() != null) {
             Cliente cliente = venda.getCliente();
             BigDecimal saldoAnterior = cliente.getSaldoDevedor() != null ? cliente.getSaldoDevedor() : BigDecimal.ZERO;
-            BigDecimal novoSaldo = saldoAnterior.subtract(venda.getValorTotal()).max(BigDecimal.ZERO);
+            BigDecimal novoSaldo = saldoAnterior.subtract(venda.getValorTotal())
+                    .max(BigDecimal.ZERO)
+                    .setScale(2, RoundingMode.HALF_UP);
 
             clienteService.atualizarSaldo(cliente.getId(), novoSaldo);
             log.debug("Estorno de FIADO efetuado no cliente ID {}. Saldo devedor reduzido de R$ {} para R$ {}",
@@ -201,7 +203,7 @@ public class VendaServiceImpl implements VendaService {
         );
 
         BigDecimal faturamento = vendaRepository.calcularFaturamentoDoDia(inicio, fim, statusValidos);
-        return faturamento != null ? faturamento : BigDecimal.ZERO;
+        return (faturamento != null ? faturamento : BigDecimal.ZERO).setScale(2, RoundingMode.HALF_UP);
     }
 
     @Override

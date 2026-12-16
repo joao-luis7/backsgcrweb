@@ -5,6 +5,7 @@
 package br.com.ifba.prg03projetosgcr.venda.repository;
 
 import br.com.ifba.prg03projetosgcr.venda.entity.enums.StatusVenda;
+import br.com.ifba.prg03projetosgcr.pagamento.entity.FormaPagamento;
 import br.com.ifba.prg03projetosgcr.venda.entity.Venda;
 import java.time.LocalDateTime;
 import java.util.List;
@@ -64,5 +65,16 @@ public interface VendaRepository extends JpaRepository<Venda, Long> {
         @Param("inicio") LocalDateTime inicio, 
         @Param("fim") LocalDateTime fim, 
         @Param("statusList") List<StatusVenda> statusList
+    );
+
+    @Query("SELECT v FROM Venda v "
+            + "WHERE v.cliente.id IN :clienteIds "
+            + "AND v.formaPagamento = :formaPagamento "
+            + "AND v.statusVenda = :statusVenda "
+            + "ORDER BY v.cliente.id ASC, v.dataHora DESC")
+    List<Venda> findVendasFiadoFinalizadasPorClientes(
+            @Param("clienteIds") List<Long> clienteIds,
+            @Param("formaPagamento") FormaPagamento formaPagamento,
+            @Param("statusVenda") StatusVenda statusVenda
     );
 }

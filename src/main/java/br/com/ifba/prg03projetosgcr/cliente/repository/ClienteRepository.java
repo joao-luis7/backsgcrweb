@@ -35,5 +35,12 @@ public interface ClienteRepository extends JpaRepository<Cliente, Long> {
     List<Cliente> findByAtivoTrue();
     
     Long countByAtivoTrueAndNomeNot(String nomeClienteNaoIdentificado);
+
+    @EntityGraph(attributePaths = "endereco")
+    Page<Cliente> findByAtivoTrueAndSaldoDevedorGreaterThanAndNomeNot(
+            double saldoMinimo,
+            String nomeClienteNaoIdentificado,
+            Pageable pageable
+    );
     
 }
